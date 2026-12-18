@@ -141,6 +141,48 @@ function allowedOpenUrl(raw) {
   return parsed.href;
 }
 
+// PC control for Enkl (macOS System Events; the process running this server needs
+// Accessibility permission). Fixed actions only, so nothing else can be run.
+const KEYS = {
+  enter: "key code 36",
+  tab: "key code 48",
+  escape: "key code 53",
+  backspace: "key code 51",
+  scroll_down: "key code 121",
+  scroll_up: "key code 116",
+  zoom_in: 'keystroke "=" using command down',
+  zoom_out: 'keystroke "-" using command down',
+  zoom_reset: 'keystroke "0" using command down',
+  close_tab: 'keystroke "w" using command down',
+  go_back: 'keystroke "[" using command down',
+  reload: 'keystroke "r" using command down',
+};
+
+function osa(lines, args = []) {
+  return new Promise((resolve, reject) => {
+    const argv = lines.flatMap((l) => ["-e", l]);
+    execFile("osascript", [...argv, ...args], { timeout: 5000 }, (err) => (err ? reject(err) : resolve()));
+  });
+}
+
+async function control(action, text) {
+  if (action === "type") {
+    const t = String(text || "");
+    if (!t || t.length > 200) throw Object.assign(new Error("bad text"), { status: 400 });
+    // PINs and TANs are short digit-only codes: the senior types those, never Enkl.
+    if (/^\s*\d{4,8}\s*$/.test(t)) throw Object.assign(new Error("codes are typed by the senior"), { status: 403 });
+    return osa(["on run argv", 'tell application "System Events" to keystroke (item 1 of argv)', "end run"], [t]);
+  }
+  const k = KEYS[action];
+  if (!k) throw Object.assign(new Error("unknown action"), { status: 400 });
+  return osa([`tell application "System Events" to ${k}`]);
+}
+
+// A video call link anyone can join without an account.
+function meetingUrl() {
+  return `https://meet.jit.si/Enkl-Family-${crypto.randomBytes(4).toString("hex")}`;
+}
+
 function openInBrowser(url) {
   return new Promise((resolve, reject) => {
     execFile("open", [url], (err) => (err ? reject(err) : resolve()));
@@ -164,6 +206,37 @@ const server = http.createServer(async (req, res) => {
       json(res, 200, listTasks());
     } catch {
       json(res, 500, { error: "tasks unavailable" });
+    }
+    return;
+  }
+
+  // POSTs move the senior's PC: only local JSON requests (blocks other websites and DNS rebinding).
+  if (req.method === "POST") {
+    const host = String(req.headers.host || "");
+    if (!/^(localhost|127\.0\.0\.1):8090$/.test(host) || !String(req.headers["content-type"] || "").startsWith("application/json")) {
+      json(res, 403, { error: "forbidden" });
+      return;
+    }
+  }
+
+  if (req.method === "POST" && url.pathname === "/control") {
+    try {
+      const body = JSON.parse((await readBody(req)) || "{}");
+      await control(String(body.action || ""), body.text);
+      json(res, 200, { ok: true });
+    } catch (e) {
+      json(res, e.status || 500, { error: e.status ? e.message : "control failed (check Accessibility permission)" });
+    }
+    return;
+  }
+
+  if (req.method === "POST" && url.pathname === "/meeting") {
+    try {
+      const link = meetingUrl();
+      await openInBrowser(link);
+      json(res, 200, { ok: true, url: link });
+    } catch {
+      json(res, 500, { error: "could not open the meeting" });
     }
     return;
   }

@@ -1,11 +1,11 @@
 # Video call the family
-> Open the family video call and get camera and microphone working.
+> Start or join a video call with your family.
 
 ## Goal
 Open the video call link from the family, help the senior allow camera and microphone, and stay until they can see and hear each other. Never type a password for them.
 
 ## Steps
-1. See: the call has started for this task. Say: "We will start a video call with your family. Do you have the link, or did they send it in a message?" Ask them to show the message, email, or paper with the link, on screen or on camera. If they have no link, say: "Please ask your family to send the link. I will wait."
+1. See: the call has started for this task. Say: "Shall I start a new video call for you, or did your family send you a link?" If they want a new call, use start_video_call, then go to step 3 and later show them the invite button so they can send the link to the family. If they have a link, ask them to show the message, email, or paper with the link, on screen or on camera.
 2. See: the meeting link on screen or on paper. Read the site name aloud, for example Meet, Zoom, or FaceTime. Say: "I can see a link for …. I will open it now." Open only that http or https link. If the address looks odd, or the message is urgent and from a stranger, stop and use the scam-check playbook. Do not open a link they did not agree to.
 3. See: the meeting page loading in the browser. Say: "I can see the meeting page now." If the browser asks to use the camera or microphone, say: "A box will ask to use your camera and microphone. Please click Allow. That is safe for this call." If they click Block by mistake, tell them to click the camera icon in the address bar and choose Allow.
 4. See: a name field, a "Join" or "Ask to join" button, or a waiting room. Say: "Please type your name if it asks, then click Join." Watch the button. If they cannot find it, say where it is: "The blue Join button is in the middle of the page." Never type a meeting password unless they ask you to read it from their own note; they type it themselves.

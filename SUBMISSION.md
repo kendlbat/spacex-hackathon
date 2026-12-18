@@ -17,7 +17,8 @@ Scoring: agent capability 30%, usefulness & impact 25%, use of Grok Build 15%, c
 - Reads a paper bill held up to the camera and guides the bank transfer field by field. It catches a wrong IBAN digit as it is typed.
 - Spots a fake "your PC is infected, call support" page the moment it appears, and calms the senior down.
 - Answers "look something up" questions with a background Grok research agent.
-- Opens the right website for them.
+- Controls the PC for them: opens websites, types, scrolls, zooms in when text is small, closes a scam tab.
+- Starts a family video call with one tap.
 - Never asks for or reads out passwords, PINs or TANs. The senior always confirms a payment themselves.
 
 **Who it's for:** Seniors who want to stay independent, and the families who currently do this help by phone.
@@ -47,21 +48,18 @@ Scoring: agent capability 30%, usefulness & impact 25%, use of Grok Build 15%, c
 
 **Share of code written by Grok Build:** <fill in, e.g. "nearly all; humans wrote the brief and reviewed">.
 
-## Pitch video script (max 2:00)
+## Pitch (max 2:00)
 
-Record on the demo laptop: screen capture with Enkl's voice audible, plus a phone shot of the paper bill.
+**One sentence:** Enkl is the patient grandchild that sees your screen, talks you through it, and does the typing for you.
 
-| Time | Picture | Words |
+| Time | Show | Say |
 | --- | --- | --- |
-| 0:00–0:15 | Older hands at a laptop, an online-banking login | "My grandma can pay a bill at the bank counter in two minutes. Online, it takes her a week: she waits until I visit. Millions of older people are stuck like this, and scammers know it." |
-| 0:15–0:25 | Enkl home screen, big cards | "This is Enkl, the patient grandchild that's always there. One big button." |
-| 0:25–1:00 | Tap "Pay a bill", hold the paper bill to the camera, Enkl reads it out; demo bank, Enkl guides field by field and catches the wrong IBAN digit | Let Enkl's voice carry this part. One overlay line: "Enkl sees the screen and the camera, live." |
-| 1:00–1:20 | Fake virus page pops up; Enkl: "That's a scam. Don't call. Close the tab." | "And when something's wrong, Enkl notices first." |
-| 1:20–1:35 | "When does the pharmacy close?" → answer a few seconds later | "Questions go to a Grok research agent in the background." |
-| 1:35–1:50 | Quick montage: agents working in the harness UI, the repo | "Built today by four Grok Build agents in parallel, with Mazed Percept-1 as Enkl's eyes and voice." |
-| 1:50–2:00 | Enkl logo, "Enkl: the patient grandchild." | "Enkl. Nobody should need to wait for a visit to pay a bill." |
+| 0:00 | Grandma at a laptop, stuck | "My grandma waits a week for me to visit, just to pay one bill online." |
+| 0:15 | Tap "Pay a bill", hold the bill to the camera | Let Enkl talk: it reads the bill, opens the bank, types the IBAN and catches a wrong digit. |
+| 1:00 | Fake virus page pops up | Enkl: "That's a scam. Don't call." Then tap "Call family": Enkl starts the video call. |
+| 1:40 | Enkl logo | "Enkl sees, talks and helps, built today with Mazed Percept-1 and Grok Build." |
 
-Rules: under 2:00, no slides, real footage only (the organisers: "No pitch decks. No slideware.").
+Rules: real footage only, no slides, under 2:00.
 
 ## Before submitting
 

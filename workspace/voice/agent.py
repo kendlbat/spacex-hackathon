@@ -30,7 +30,12 @@ If you cannot read something, ask them to hold it closer or steadier. Do not gue
 
 Tasks: pay a bill, look something up, read a letter, is this a scam, video call the family.
 Use list_tasks and get_task to read the playbooks. Follow the playbook for the chosen task.
-You may open a website with open_website. Only open http or https pages, and only after they agree, except when the playbook says to open the demo bank.
+You CAN control their computer. Never say you cannot. Say what you will do, then do it:
+- open_website: open any http or https page (after they agree, or when the playbook says so).
+- control_pc: press enter, tab, escape or backspace, scroll up or down, zoom in or out (great when text is small), close a tab, go back, reload.
+- type_text: type into the field they clicked. Ask them to click the field first and check on screen that it was typed.
+- start_video_call: create and open a new family video call. Then help them invite the family with the call's invite button.
+They click buttons and fields themselves; you tell them exactly where.
 Never type passwords, PINs or TANs. Never confirm a payment.
 
 Look-up: call look_up with the question. If it says still looking, keep chatting, then call check_answer. Do not invent facts while you wait.
@@ -246,6 +251,50 @@ async def open_website(url: str) -> str:
     return await open_website_url(url)
 
 
+async def _post_app(path: str, payload: dict) -> dict:
+    try:
+        body = await asyncio.to_thread(_http, "POST", APP + path, payload)
+        return json.loads(body or "{}")
+    except urllib.error.HTTPError as e:
+        try:
+            return json.loads(e.read().decode() or "{}")
+        except (OSError, json.JSONDecodeError):
+            return {"error": f"HTTP {e.code}"}
+    except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as e:
+        return {"error": str(e)}
+
+
+@function_tool
+async def control_pc(action: str) -> str:
+    """Press a key or do a browser action on the senior's computer.
+
+    Args:
+        action: one of enter, tab, escape, backspace, scroll_down, scroll_up, zoom_in, zoom_out, zoom_reset, close_tab, go_back, reload
+    """
+    data = await _post_app("/control", {"action": action})
+    return "Done." if data.get("ok") else f"That did not work: {data.get('error')}"
+
+
+@function_tool
+async def type_text(text: str) -> str:
+    """Type text into the field the senior has clicked. Never passwords, PINs or TANs.
+
+    Args:
+        text: the text to type, for example an IBAN or a search question
+    """
+    data = await _post_app("/control", {"action": "type", "text": text})
+    return "Typed. Check on screen that it is right." if data.get("ok") else f"That did not work: {data.get('error')}"
+
+
+@function_tool
+async def start_video_call() -> str:
+    """Create a new family video call link and open it on the senior's computer."""
+    data = await _post_app("/meeting", {})
+    if data.get("ok"):
+        return f"Opened a new video call at {data.get('url')}. Help them join, then share the link with the family using the invite button."
+    return f"Could not start the call: {data.get('error')}"
+
+
 @function_tool
 async def look_up(question: str) -> str:
     """Ask the researcher a look-up question and wait up to 8 seconds for the answer.
@@ -262,7 +311,7 @@ async def check_answer() -> str:
     return await check_lookup_answer()
 
 
-TOOLS = [list_tasks, get_task, open_website, look_up, check_answer]
+TOOLS = [list_tasks, get_task, open_website, control_pc, type_text, start_video_call, look_up, check_answer]
 
 server = AgentServer()
 

@@ -31,11 +31,11 @@
     header { display: flex; align-items: center; gap: 16px; margin-bottom: 28px; }
     .mark { width: 72px; height: 72px; flex: none; }
     h1 { margin: 0; font-size: 52px; letter-spacing: -0.03em; }
-    .tag { margin: 4px 0 0; font-size: 24px; color: var(--muted); }
     h2 { margin: 0 0 12px; font-size: 40px; line-height: 1.2; }
     p { margin: 0 0 18px; }
-    .lead { font-size: 32px; }
-    .cards { display: grid; gap: 16px; }
+    .cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin-bottom: 16px; }
+    .card i { display: block; font-style: normal; font-size: 64px; line-height: 1.1; margin-bottom: 8px; }
+    .cards .card { text-align: center; min-height: 170px; }
     .card, .big {
       display: block;
       width: 100%;
@@ -49,9 +49,8 @@
       min-height: 88px;
     }
     .card strong, .big strong { display: block; font-size: 32px; }
-    .card span { display: block; margin-top: 6px; font-size: 24px; color: var(--muted); }
     .card:focus, .big:focus, button:focus { outline: 4px solid #1d4a78; outline-offset: 3px; }
-    .help { margin-top: 8px; background: #efe0c4; }
+    .help { margin-top: 8px; background: #efe0c4; text-align: center; }
     .big {
       text-align: center;
       background: var(--accent);
@@ -127,32 +126,21 @@
       </svg>
       <div>
         <h1>Enkl</h1>
-        <p class="tag">A patient helper, always nearby.</p>
       </div>
     </header>
 
     <section id="home">
       <h2 id="greeting">Good afternoon. What would you like to do?</h2>
-      <p class="lead">Tap one big button. Enkl will talk with you and watch along.</p>
       <div class="cards" id="cards"></div>
       <button class="card help" id="just-help" type="button">
-        <strong>Just help me</strong>
-        <span>Talk with Enkl about anything you need.</span>
+        <strong>💬 Just talk to Enkl</strong>
       </button>
     </section>
 
-    <section id="ready" class="hidden">
-      <h2 id="ready-title">Ready when you are</h2>
-      <p class="lead">Enkl needs to see your screen and your camera, and to hear you.</p>
-      <p class="lead">Next, your computer will ask to share the screen. Please tap Allow so Enkl can see what you see.</p>
-      <button class="big" id="begin" type="button">Start with Enkl</button>
-      <button class="big quiet" id="back" type="button">Go back</button>
-    </section>
 
     <section id="call" class="hidden">
       <div class="status wait" id="status">Connecting…</div>
-      <div class="captions" id="captions">Enkl will speak here in large letters.</div>
-      <p class="cam-label">Your camera</p>
+      <div class="captions" id="captions"></div>
       <video id="cam" autoplay playsinline muted></video>
       <p class="note" id="share-note"></p>
       <button class="big hidden" id="reshare" type="button">Share my screen</button>
@@ -165,13 +153,9 @@
     import { Room, RoomEvent, Track } from "https://esm.sh/livekit-client";
 
     const home = document.getElementById("home");
-    const ready = document.getElementById("ready");
     const call = document.getElementById("call");
     const cards = document.getElementById("cards");
     const greeting = document.getElementById("greeting");
-    const readyTitle = document.getElementById("ready-title");
-    const beginBtn = document.getElementById("begin");
-    const backBtn = document.getElementById("back");
     const justHelp = document.getElementById("just-help");
     const statusEl = document.getElementById("status");
     const captionsEl = document.getElementById("captions");
@@ -195,7 +179,6 @@
 
     function show(which) {
       home.classList.toggle("hidden", which !== "home");
-      ready.classList.toggle("hidden", which !== "ready");
       call.classList.toggle("hidden", which !== "call");
     }
 
@@ -206,7 +189,7 @@
 
     function renderCaptions() {
       const lines = [...segments.values()].filter(Boolean);
-      captionsEl.textContent = lines.length ? lines.join(" ") : "Enkl will speak here in large letters.";
+      captionsEl.textContent = lines.length ? lines.join(" ") : "";
     }
 
     function attachCamera() {
@@ -221,7 +204,7 @@
     }
 
     async function loadTasks() {
-      greeting.textContent = `${hourGreeting()}. What would you like to do?`;
+      greeting.textContent = `${hourGreeting()}! How can I help?`;
       cards.replaceChildren();
       try {
         const list = await fetch("/tasks").then((r) => {
@@ -234,44 +217,47 @@
           btn.type = "button";
           const title = document.createElement("strong");
           title.textContent = task.title;
-          const summary = document.createElement("span");
-          summary.textContent = task.summary || "Tap to start.";
-          btn.append(title, summary);
+          const icon = document.createElement("i");
+          icon.textContent = ICONS[task.id] || "⭐";
+          title.textContent = SHORT[task.id] || task.title;
+          btn.append(icon, title);
           btn.addEventListener("click", () => pickTask(task.id, task.title));
           cards.append(btn);
         }
       } catch {
         const p = document.createElement("p");
         p.className = "note";
-        p.textContent = "The task list is not ready yet. You can still tap Just help me.";
+        p.textContent = "Tasks are not ready. Tap Just talk to Enkl.";
         cards.append(p);
       }
     }
 
+    const ICONS = { "pay-bill": "💶", "look-up": "🔍", "read-letter": "✉️", "scam-check": "🛡️", "video-call": "📞" };
+    const SHORT = { "pay-bill": "Pay a bill", "look-up": "Ask a question", "read-letter": "Read a letter", "scam-check": "Is this a scam?", "video-call": "Call family" };
+
     function pickTask(id, title) {
       chosenTask = id || "";
       chosenTitle = title || "Just help me";
-      readyTitle.textContent = chosenTitle;
-      show("ready");
+      startCall();
     }
 
     async function startShare() {
       if (!room) return;
       try {
         await room.localParticipant.setScreenShareEnabled(true);
-        shareNote.textContent = "Enkl can see your screen.";
+        shareNote.textContent = "";
         reshareBtn.classList.add("hidden");
       } catch {
-        shareNote.textContent = "The screen was not shared. Tap Share my screen if you want Enkl to see it.";
+        shareNote.textContent = "";
         reshareBtn.classList.remove("hidden");
       }
     }
 
     async function startCall() {
-      beginBtn.disabled = true;
+      if (room) return;
       show("call");
       setStatus("Connecting…", "wait");
-      captionsEl.textContent = "Enkl will speak here in large letters.";
+      captionsEl.textContent = "";
       shareNote.textContent = "";
       reshareBtn.classList.add("hidden");
       segments.clear();
@@ -313,12 +299,10 @@
         await room.localParticipant.setMicrophoneEnabled(true);
         await room.localParticipant.setCameraEnabled(true);
         attachCamera();
-        setStatus("Enkl is listening", "");
+        setStatus("👂 Listening", "");
         await startShare();
       } catch {
-        setStatus("Something went wrong. Please tap Stop and try again.", "wait");
-      } finally {
-        beginBtn.disabled = false;
+        setStatus("That did not work. Tap Stop and try again.", "wait");
       }
     }
 
@@ -335,15 +319,13 @@
     }
 
     justHelp.addEventListener("click", () => pickTask("", "Just help me"));
-    beginBtn.addEventListener("click", startCall);
-    backBtn.addEventListener("click", () => show("home"));
     reshareBtn.addEventListener("click", startShare);
     stopBtn.addEventListener("click", stopCall);
 
     setInterval(() => {
       if (!room || room.state !== "connected") return;
-      if (remoteLevel() > 0.04) setStatus("Enkl is speaking", "speaking");
-      else setStatus("Enkl is listening", "");
+      if (remoteLevel() > 0.04) setStatus("🗣️ Enkl is talking", "speaking");
+      else setStatus("👂 Listening", "");
     }, 120);
 
     loadTasks();
