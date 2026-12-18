@@ -9,10 +9,8 @@
     }
     #clip-read,
     #clip-bank,
-    #clip-digit,
     #clip-scam,
-    #clip-family,
-    #clip-meet {
+    #clip-family {
       position: absolute;
       left: 192px;
       right: auto;
@@ -50,38 +48,24 @@
       </div>
     </div>
 
-    <div id="clip-bank" class="clip" data-start="15" data-duration="17.4" data-track-index="2" data-layout-allow-caption-zone>
+    <div id="clip-bank" class="clip" data-start="15" data-duration="29.6" data-track-index="2" data-layout-allow-caption-zone>
       <div class="lt-face" id="face-bank">
         <img class="mark" src="assets/enkl-icon.png" alt="" />
-        <p id="cap-bank">Opens the bank. Types the IBAN.</p>
+        <p id="cap-bank">Fills the transfer. You type the TAN.</p>
       </div>
     </div>
 
-    <div id="clip-digit" class="clip" data-start="32.8" data-duration="11.8" data-track-index="3" data-layout-allow-caption-zone>
-      <div class="lt-face" id="face-digit">
-        <img class="mark" src="assets/enkl-icon.png" alt="" />
-        <p id="cap-digit">Catches a wrong digit.</p>
-      </div>
-    </div>
-
-    <div id="clip-scam" class="clip" data-start="45.2" data-duration="14.2" data-track-index="4" data-layout-allow-caption-zone>
+    <div id="clip-scam" class="clip" data-start="45.2" data-duration="14.2" data-track-index="3" data-layout-allow-caption-zone>
       <div class="lt-face" id="face-scam">
         <img class="mark" src="assets/enkl-icon.png" alt="" />
-        <p id="cap-scam">That's a scam. Don't call.</p>
+        <p id="cap-scam">That is a scam.</p>
       </div>
     </div>
 
-    <div id="clip-family" class="clip" data-start="60" data-duration="11.2" data-track-index="5" data-layout-allow-caption-zone>
+    <div id="clip-family" class="clip" data-start="60" data-duration="23.8" data-track-index="4" data-layout-allow-caption-zone>
       <div class="lt-face" id="face-family">
         <img class="mark" src="assets/enkl-icon.png" alt="" />
-        <p id="cap-family">Call family.</p>
-      </div>
-    </div>
-
-    <div id="clip-meet" class="clip" data-start="71.6" data-duration="12.2" data-track-index="6" data-layout-allow-caption-zone>
-      <div class="lt-face" id="face-meet">
-        <img class="mark" src="assets/enkl-icon.png" alt="" />
-        <p id="cap-meet">Enkl starts the video call.</p>
+        <p id="cap-family">Calls the family.</p>
       </div>
     </div>
   </div>
@@ -95,11 +79,9 @@
       tl.set(face, { opacity: 0, visibility: "hidden" }, end);
     }
     beat("#face-read", 0.2, 14.6);
-    beat("#face-bank", 15, 32.4);
-    beat("#face-digit", 32.8, 44.6);
+    beat("#face-bank", 15, 44.6);
     beat("#face-scam", 45.2, 59.4);
-    beat("#face-family", 60, 71.2);
-    beat("#face-meet", 71.6, 83.8);
+    beat("#face-family", 60, 83.8);
     window.__timelines = window.__timelines || {};
     window.__timelines["lower-third"] = tl;
   </script>

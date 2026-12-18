@@ -13,21 +13,21 @@ Scoring: agent capability 30%, usefulness & impact 25%, use of Grok Build 15%, c
 
 **Problem:** Older people are being left behind by digital-only services: online banking, government letters, booking a doctor, video calls with family. When they get stuck, they wait days for a grandchild to visit, or they get help from the wrong person: scammers. Phone-support and "remote support" scams target exactly this group.
 
-**What it does:** The senior presses one big button. Enkl sees their screen and camera live and talks them through the task step by step, in short, calm sentences: "Now click the blue button at the top right. Yes, that one."
-- Reads a paper bill held up to the camera and guides the bank transfer field by field. It catches a wrong IBAN digit as it is typed.
-- Spots a fake "your PC is infected, call support" page the moment it appears, and calms the senior down.
-- Answers "look something up" questions with a background Grok research agent.
-- Controls the PC for them: opens websites, types, scrolls, zooms in when text is small, closes a scam tab.
-- Starts a family video call with one tap.
+**What it does:** The senior taps a big task tile. Enkl sees the screen and the camera and talks in short, calm sentences. On the computer it does not click or type step by step. It starts a fixed flow, and the app runs the steps.
+- **Pay a bill.** The senior holds the paper bill up to the camera. Enkl reads the recipient, IBAN, amount and reference, then `pay_bill` fills the demo-bank transfer and stops on the check page (about 4 seconds). The senior types the TAN and presses Confirm.
+- **Call family.** A settings screen (the gear) stores up to five family names, written as they appear in Google Contacts, in `workspace/app/family.json` (git-ignored). Call family shows those names. One tap on a name runs `call_contact`: open Google Contacts, search, open the person, press Start video call (about 5 seconds). Enkl says goodbye and the room closes.
+- **Bigger phone text.** A phone task. The senior holds the phone to the camera and taps it themselves, one tap at a time, through iPhone or Android text size. Tasks whose id starts with `phone-` get no computer tools.
+- **Look something up.** A background Grok researcher answers.
+- **Read a letter** and **Is this a scam?** Enkl looks at the paper or the screen and says what to do.
 - Never asks for or reads out passwords, PINs or TANs. The senior always confirms a payment themselves.
 
 **Who it's for:** Seniors who want to stay independent, and the families who currently do this help by phone.
 
 **How it works (tech):**
 - **Mazed Percept-1** (full-duplex voice + vision, in a LiveKit room) is Enkl: it watches screen share and camera and talks in real time, with tool calls into our code.
-- **Task playbooks** (pay a bill, look something up, read a letter, scam check, video call) tell Enkl what to watch for at each step.
+- **Task playbooks** (pay a bill, look something up, read a letter, scam check, video call, bigger phone text) tell Enkl what to say. Pay a bill and Call family are fixed flows in the app (`POST /flow/transfer`, `POST /flow/call`). Enkl only starts them.
 - **A Grok agent harness** runs a `researcher` agent that answers look-up questions in the background.
-- **A senior-first web app:** huge buttons, live captions, one red Stop button.
+- **A senior-first web app:** huge buttons, live captions, one red Stop button. The header mark is a cursor in an open hand (`workspace/brand/`).
 - Demo websites (a fictional bank and a scam page) make the demo safe and repeatable.
 
 **What's next:** German and more languages (Percept-1 is English-only in beta), a phone-call entry point, a family dashboard ("Mum paid the electricity bill today"), more playbooks.
@@ -52,13 +52,13 @@ Scoring: agent capability 30%, usefulness & impact 25%, use of Grok Build 15%, c
 
 ## Pitch (max 2:00)
 
-**One sentence:** Enkl is the patient grandchild that sees your screen, talks you through it, and does the typing for you.
+**One sentence:** Enkl is the patient grandchild that sees your screen, talks you through it, and runs the bill and the family call for you.
 
 | Time | Show | Say |
 | --- | --- | --- |
 | 0:00 | Grandma at a laptop, stuck | "My grandma waits a week for me to visit, just to pay one bill online." |
-| 0:15 | Tap "Pay a bill", hold the bill to the camera | Let Enkl talk: it reads the bill, opens the bank, types the IBAN and catches a wrong digit. |
-| 1:00 | Fake virus page pops up | Enkl: "That's a scam. Don't call." Then tap "Call family": Enkl starts the video call. |
+| 0:15 | Tap "Pay a bill", hold the bill to the camera | Let Enkl talk: it reads the bill, fills the demo-bank transfer, and stops on the check page. The senior types the TAN and presses Confirm. |
+| 1:00 | Fake virus page pops up | Enkl: "That's a scam. Don't call." Then tap "Call family" and a saved name: Enkl opens Google Contacts, starts the video call, says goodbye and closes. |
 | 1:40 | Enkl logo | "Enkl sees, talks and helps, built today with Mazed Percept-1 and Grok Build." |
 
 Rules: real footage only, no slides, under 2:00.
