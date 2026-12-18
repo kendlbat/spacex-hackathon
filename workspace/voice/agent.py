@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from dotenv import load_dotenv
-from livekit.agents import Agent, AgentServer, AgentSession, JobContext, cli, function_tool
+from livekit.agents import Agent, AgentServer, AgentSession, JobContext, RunContext, cli, function_tool, get_job_context
 from livekit.plugins import mazed
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
@@ -38,6 +38,7 @@ You do things on their computer only through these fixed flows. Never describe c
 Do not ask permission for a flow they asked for; start it straight away. Never say you will do something and then wait.
 Never type passwords, PINs or TANs. Never confirm a payment.
 Phones: if they ask about their phone (their smartphone, a text message, WhatsApp on the phone, phone settings), never start a flow and never use open_website or control_pc: those act on the computer, and close a tab could end this call. They tap the phone themselves: ask them to hold it up to the camera and guide one tap at a time.
+When the task is finished (the call has started, the payment is done, the question is answered) and they need nothing else, say one short goodbye and call end_session. Also call end_session when they say goodbye or that they are done.
 
 Look-up: call look_up with the question. If it says still looking, keep chatting, then call check_answer. Do not invent facts while you wait.
 
@@ -321,7 +322,28 @@ async def pay_bill(recipient: str, iban: str, amount: str, reference: str = "") 
     return data.get("result") if data.get("ok") else f"Could not fill the transfer: {data.get('error')}"
 
 
-TOOLS = [list_tasks, get_task, call_contact, pay_bill, open_website, control_pc, look_up, check_answer]
+async def _end_after_goodbye(session: AgentSession) -> None:
+    """Close the room once Enkl has finished its goodbye (at most 20 s)."""
+    spoke = False
+    end = time.monotonic() + 20
+    while time.monotonic() < end:
+        if session.agent_state == "speaking":
+            spoke = True
+        elif spoke and session.agent_state == "listening":
+            break
+        await asyncio.sleep(0.3)
+    await asyncio.sleep(0.8)
+    await get_job_context().delete_room()
+
+
+@function_tool
+async def end_session(context: RunContext) -> str:
+    """End the session with Enkl. Call it when the task is done or they say goodbye."""
+    asyncio.create_task(_end_after_goodbye(context.session))
+    return "Say one short, warm goodbye now. The session closes after it."
+
+
+TOOLS = [list_tasks, get_task, call_contact, pay_bill, open_website, control_pc, look_up, check_answer, end_session]
 PC_TOOLS = {call_contact, pay_bill, open_website, control_pc}
 
 
@@ -383,6 +405,18 @@ def keep_flowing(session: AgentSession) -> None:
 server = AgentServer()
 
 
+def _remote_contact(participant) -> str:
+    attrs = getattr(participant, "attributes", None) or {}
+    return re.sub(r"[^\w .'-]", "", str(attrs.get("contact") or "")).strip()[:60]
+
+
+def _family_names() -> list[str]:
+    try:
+        return [str(n) for n in json.loads(_http("GET", APP + "/family"))][:10]
+    except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError, TypeError):
+        return []
+
+
 def _remote_task_id(participant) -> str:
     attrs = getattr(participant, "attributes", None) or {}
     return str(attrs.get("task") or "").strip()
@@ -394,7 +428,11 @@ async def entrypoint(ctx: JobContext):
     participant = await ctx.wait_for_participant()
     task_id = _remote_task_id(participant)
     playbook = read_task(task_id) if task_id else ""
+    contact = _remote_contact(participant)
     instructions = INSTRUCTIONS
+    family = await asyncio.to_thread(_family_names)
+    if family:
+        instructions += "\nTheir family, as named in Google Contacts: " + ", ".join(family) + ". Use these exact names with call_contact.\n"
     if task_id and playbook and not playbook.startswith("No playbook") and not playbook.startswith("That task"):
         instructions += f"\nThe senior chose task `{task_id}`. Follow this playbook now:\n{playbook}\n"
         greet = (
@@ -433,6 +471,25 @@ async def entrypoint(ctx: JobContext):
         room=ctx.room,
     )
     keep_flowing(session)
+
+    if contact:
+        # Call family: a fixed flow. Enkl only says what happens, the code does it.
+        await session.generate_reply(
+            instructions=f"Say only this, warmly: 'Hello, I am Enkl, your AI helper. I am calling {contact} for you now.'"
+        )
+        data = await _post_app("/flow/call", {"name": contact}, timeout=50)
+        if data.get("ok"):
+            await session.generate_reply(
+                instructions="Say only this: 'Google Meet is opening. If it asks for your camera and microphone, click Allow. Enjoy your call. Goodbye!'"
+            )
+            await asyncio.sleep(0.8)
+            await ctx.delete_room()
+            return
+        greet = (
+            f"Tell them calmly that the call to {contact} did not start ({data.get('error')}). "
+            "Ask them to check the name, or to say who to call, then use call_contact."
+        )
+
     await session.generate_reply(instructions=greet)
 
 

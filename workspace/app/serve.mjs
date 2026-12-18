@@ -52,7 +52,7 @@ function safeTaskId(raw) {
   return /^[a-z0-9-]{1,64}$/i.test(id) ? id : "";
 }
 
-function makeToken(task) {
+function makeToken(task, contact) {
   const url = env.LIVEKIT_URL;
   const key = env.LIVEKIT_API_KEY;
   const secret = env.LIVEKIT_API_SECRET;
@@ -70,7 +70,8 @@ function makeToken(task) {
       iss: key,
       sub: "senior",
       name: "senior",
-      attributes: { task: safeTaskId(task) },
+      // contact: only a name from the family list, so a link cannot smuggle text in.
+      attributes: { task: safeTaskId(task), contact: family().some((p) => p.name === contact) ? contact : "" },
       video: {
         roomJoin: true,
         room,
@@ -410,14 +411,14 @@ let lastMeeting = "";
 
 function family() {
   try {
-    return JSON.parse(fs.readFileSync(FAMILY_FILE, "utf8")).filter((p) => p && p.name && p.phone);
+    return JSON.parse(fs.readFileSync(FAMILY_FILE, "utf8")).filter((p) => p && typeof p.name === "string" && p.name);
   } catch {
     return [];
   }
 }
 
 async function invite(names, link) {
-  const people = family();
+  const people = family().filter((p) => p.phone);
   const wanted = String(names || "").toLowerCase();
   const chosen = /\b(all|everyone|everybody|family)\b/.test(wanted) ? people : people.filter((p) => wanted.includes(String(p.name).toLowerCase()));
   if (!chosen.length) throw fail(404, `nobody by that name; family list: ${people.map((p) => p.name).join(", ") || "empty"}`);
@@ -448,7 +449,7 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === "GET" && url.pathname === "/token") {
     try {
-      json(res, 200, makeToken(url.searchParams.get("task")));
+      json(res, 200, makeToken(url.searchParams.get("task"), url.searchParams.get("contact")));
     } catch (e) {
       json(res, e.status || 500, { error: "token unavailable" });
     }
@@ -539,6 +540,21 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === "GET" && url.pathname === "/family") {
     json(res, 200, family().map((p) => p.name));
+    return;
+  }
+
+  if (req.method === "POST" && url.pathname === "/family") {
+    try {
+      const body = JSON.parse((await readBody(req)) || "{}");
+      const names = [...new Set((Array.isArray(body.names) ? body.names : []).map((n) => String(n).replace(/[^\p{L}\p{N} .'-]/gu, "").trim()).filter(Boolean))];
+      if (names.length > 10 || names.some((n) => n.length > 60)) throw fail(400, "up to 10 names, 60 letters each");
+      const old = family();
+      const people = names.map((name) => ({ name, ...(old.find((p) => p.name === name)?.phone ? { phone: old.find((p) => p.name === name).phone } : {}) }));
+      fs.writeFileSync(FAMILY_FILE, JSON.stringify(people, null, 2) + "\n", { mode: 0o600 });
+      json(res, 200, { ok: true, names });
+    } catch (e) {
+      json(res, e.status || 400, { error: e.status ? e.message : "could not save" });
+    }
     return;
   }
 
