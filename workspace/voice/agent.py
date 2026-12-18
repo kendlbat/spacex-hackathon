@@ -34,8 +34,10 @@ You CAN control their computer. Never say you cannot. Say what you will do, then
 - open_website: open any http or https page (after they agree, or when the playbook says so).
 - control_pc: press enter, tab, escape or backspace, scroll up or down, zoom in or out (great when text is small), close a tab, go back, reload.
 - type_text: type into the field they clicked. Ask them to click the field first and check on screen that it was typed.
-- start_video_call: create and open a new family video call. Then help them invite the family with the call's invite button.
-They click buttons and fields themselves; you tell them exactly where.
+- click: click a button, link or field in Chrome by its visible text, e.g. "Join meeting" or "New transfer". Use the exact words you see on screen. To type into a field, click it first, then type_text.
+- start_video_call: create and open a new family video call, then click "Join meeting" for them.
+- invite_family: send the call link by message to the family members they name (or "everyone"). list_family shows who is on the list.
+Do things for them when they ask. Only the final Confirm or Pay button of a payment is pressed by the senior.
 Never type passwords, PINs or TANs. Never confirm a payment.
 
 Look-up: call look_up with the question. If it says still looking, keep chatting, then call check_answer. Do not invent facts while you wait.
@@ -287,11 +289,42 @@ async def type_text(text: str) -> str:
 
 
 @function_tool
+async def click(text: str) -> str:
+    """Click a button, link or field in the Chrome page by its visible text.
+
+    Args:
+        text: the exact words on the button, link or field, e.g. "Join meeting"
+    """
+    data = await _post_app("/click", {"text": text})
+    return f"Done ({data.get('result')}). Check on screen." if data.get("ok") else f"That did not work: {data.get('error')}"
+
+
+@function_tool
+async def list_family() -> str:
+    """List the names of the family members Enkl can invite."""
+    try:
+        return await asyncio.to_thread(_http, "GET", APP + "/family")
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        return f"Could not read the family list: {e}"
+
+
+@function_tool
+async def invite_family(names: str) -> str:
+    """Send the video call link by message to family members.
+
+    Args:
+        names: who to invite, e.g. "Grandson" or "everyone"
+    """
+    data = await _post_app("/invite", {"names": names})
+    return f"Invited {data.get('invited')}." if data.get("ok") else f"That did not work: {data.get('error')}"
+
+
+@function_tool
 async def start_video_call() -> str:
     """Create a new family video call link and open it on the senior's computer."""
     data = await _post_app("/meeting", {})
     if data.get("ok"):
-        return f"Opened a new video call at {data.get('url')}. Help them join, then share the link with the family using the invite button."
+        return f"Opened a new video call at {data.get('url')}. Click Join meeting for them, then use invite_family for the people they want."
     return f"Could not start the call: {data.get('error')}"
 
 
@@ -311,7 +344,7 @@ async def check_answer() -> str:
     return await check_lookup_answer()
 
 
-TOOLS = [list_tasks, get_task, open_website, control_pc, type_text, start_video_call, look_up, check_answer]
+TOOLS = [list_tasks, get_task, open_website, control_pc, type_text, click, start_video_call, list_family, invite_family, look_up, check_answer]
 
 server = AgentServer()
 

@@ -1,7 +1,8 @@
--- Enkl.app: runs the Enkl app server and presses keys for it.
--- The server drops one command into a private folder; Enkl itself sends the
--- keystroke, so macOS asks "Enkl" (not node or osascript) for Accessibility.
--- Only the fixed actions below exist. __DIR__ and __NODE__ are filled in by make-mac-app.sh.
+-- Enkl.app: runs the Enkl app server and carries out its actions.
+-- The server writes one AppleScript into a private folder (only this user can
+-- write there); Enkl runs it itself, so macOS asks "Enkl" (not node or
+-- osascript) for Accessibility and Automation. New actions need no rebuild.
+-- __DIR__ and __NODE__ are filled in by make-mac-app.sh.
 
 property pid : ""
 property q : ""
@@ -13,49 +14,20 @@ on run
 end run
 
 on idle
-	set raw to ""
+	set f to q & "/cmd.applescript"
+	set src to ""
 	try
-		set raw to do shell script "f=" & quoted form of (q & "/cmd") & "; if [ -f \"$f\" ]; then cat \"$f\"; rm -f \"$f\"; fi"
+		set src to do shell script "f=" & quoted form of f & "; if [ -f \"$f\" ]; then cat \"$f\"; rm -f \"$f\"; fi"
 	end try
-	if raw is "" then return 0.2
-	set act to paragraph 1 of raw
-	set txt to ""
-	if (count of paragraphs of raw) > 1 then set txt to paragraph 2 of raw
+	if src is "" then return 0.2
 	set res to "ok"
 	try
-		tell application "System Events"
-			if act is "type" then
-				keystroke txt
-			else if act is "enter" then
-				key code 36
-			else if act is "tab" then
-				key code 48
-			else if act is "escape" then
-				key code 53
-			else if act is "backspace" then
-				key code 51
-			else if act is "scroll_down" then
-				key code 121
-			else if act is "scroll_up" then
-				key code 116
-			else if act is "zoom_in" then
-				keystroke "=" using command down
-			else if act is "zoom_out" then
-				keystroke "-" using command down
-			else if act is "zoom_reset" then
-				keystroke "0" using command down
-			else if act is "close_tab" then
-				keystroke "w" using command down
-			else if act is "go_back" then
-				keystroke "[" using command down
-			else if act is "reload" then
-				keystroke "r" using command down
-			else
-				set res to "unknown action"
-			end if
-		end tell
+		set r to run script src
+		try
+			if r is not missing value then set res to r as text
+		end try
 	on error e
-		set res to e
+		set res to "error: " & e
 	end try
 	do shell script "printf %s " & quoted form of res & " > " & quoted form of (q & "/result")
 	return 0.2

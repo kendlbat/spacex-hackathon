@@ -4,3 +4,4 @@ brainrot.mjs
 __pycache__/
 .env.local
 workspace/app/Enkl.app/
+workspace/app/family.json

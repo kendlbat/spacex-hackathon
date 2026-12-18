@@ -141,37 +141,116 @@ function allowedOpenUrl(raw) {
   return parsed.href;
 }
 
-// PC control: Enkl.app presses the keys itself (so macOS asks "Enkl" for Accessibility).
-// We drop one command into its private queue folder and wait for its result.
-const ACTIONS = new Set(["enter", "tab", "escape", "backspace", "scroll_down", "scroll_up",
-  "zoom_in", "zoom_out", "zoom_reset", "close_tab", "go_back", "reload", "type"]);
+// PC control: Enkl.app runs a small AppleScript built here from fixed templates,
+// so macOS asks "Enkl" for Accessibility and Automation.
 const QUEUE = process.env.ENKL_QUEUE || "";
+const KEYS = {
+  enter: "key code 36",
+  tab: "key code 48",
+  escape: "key code 53",
+  backspace: "key code 51",
+  scroll_down: "key code 121",
+  scroll_up: "key code 116",
+  zoom_in: 'keystroke "=" using command down',
+  zoom_out: 'keystroke "-" using command down',
+  zoom_reset: 'keystroke "0" using command down',
+  close_tab: 'keystroke "w" using command down',
+  go_back: 'keystroke "[" using command down',
+  reload: 'keystroke "r" using command down',
+};
+// Final payment buttons stay with the senior.
+const PAYMENT_BUTTON = /\b(confirm|pay|pay now|send money|buy|bezahlen|bestätigen|überweisen|kaufen|absenden)\b/i;
 
-async function control(action, text) {
-  if (!ACTIONS.has(action)) throw Object.assign(new Error("unknown action"), { status: 400 });
-  let t = "";
-  if (action === "type") {
-    t = String(text || "").replace(/[\r\n]+/g, " ");
-    if (!t || t.length > 200) throw Object.assign(new Error("bad text"), { status: 400 });
-    // PINs and TANs are short digit-only codes: the senior types those, never Enkl.
-    if (/^\s*\d{4,8}\s*$/.test(t)) throw Object.assign(new Error("codes are typed by the senior"), { status: 403 });
-  }
-  if (!QUEUE) throw Object.assign(new Error("start Enkl.app to control the PC"), { status: 503 });
+const fail = (status, message) => Object.assign(new Error(message), { status });
+const asStr = (t) => '"' + String(t).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"';
+
+// Runs one AppleScript inside Enkl.app and returns its result text.
+async function runInEnkl(script) {
+  if (!QUEUE) throw fail(503, "start Enkl.app to control the PC");
   const result = path.join(QUEUE, "result");
   fs.rmSync(result, { force: true });
-  fs.writeFileSync(path.join(QUEUE, "cmd.tmp"), `${action}\n${t}`, { mode: 0o600 });
-  fs.renameSync(path.join(QUEUE, "cmd.tmp"), path.join(QUEUE, "cmd"));
-  for (let i = 0; i < 30; i++) {
+  fs.writeFileSync(path.join(QUEUE, "cmd.tmp"), script, { mode: 0o600 });
+  fs.renameSync(path.join(QUEUE, "cmd.tmp"), path.join(QUEUE, "cmd.applescript"));
+  for (let i = 0; i < 80; i++) {
     await new Promise((r) => setTimeout(r, 100));
     if (fs.existsSync(result)) {
       const res = fs.readFileSync(result, "utf8");
       fs.rmSync(result, { force: true });
-      if (res === "ok") return;
-      console.error("control:", res);
-      throw Object.assign(new Error("Enkl may not press keys yet: allow Enkl in Accessibility"), { status: 500 });
+      if (!res.startsWith("error: ")) return res;
+      console.error("enkl:", res);
+      if (/not allowed to send keystrokes|assistive access/i.test(res)) throw fail(500, "allow Enkl in System Settings > Privacy & Security > Accessibility");
+      if (/JavaScript through AppleScript is turned off|Apple Events/i.test(res)) throw fail(500, "in Chrome turn on View > Developer > Allow JavaScript from Apple Events");
+      if (/Not authorized|-1743/i.test(res)) throw fail(500, "allow Enkl in System Settings > Privacy & Security > Automation");
+      throw fail(500, res.slice(7, 200));
     }
   }
-  throw Object.assign(new Error("Enkl.app did not answer"), { status: 504 });
+  throw fail(504, "Enkl.app did not answer");
+}
+
+async function control(action, text) {
+  if (action === "type") {
+    const t = String(text || "").replace(/[\r\n]+/g, " ");
+    if (!t || t.length > 200) throw fail(400, "bad text");
+    // PINs and TANs are short digit-only codes: the senior types those, never Enkl.
+    if (/^\s*\d{4,8}\s*$/.test(t)) throw fail(403, "codes are typed by the senior");
+    return runInEnkl(`tell application "System Events" to keystroke ${asStr(t)}`);
+  }
+  if (!KEYS[action]) throw fail(400, "unknown action");
+  return runInEnkl(`tell application "System Events" to ${KEYS[action]}`);
+}
+
+// Clicks the button, link or field with this visible text in Chrome's front tab.
+const CLICK_JS = `(() => {
+  const want = WANT.toLowerCase().replace(/\\s+/g, " ").trim();
+  const name = (e) => (e.innerText || e.value || e.getAttribute("aria-label") || e.placeholder || e.title || "").toLowerCase().replace(/\\s+/g, " ").trim();
+  const shown = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  const els = [...document.querySelectorAll("button,a,input,select,textarea,label,summary,[role=button],[role=link],[role=tab],[role=menuitem],[role=checkbox],[onclick]")].filter(shown);
+  let el = els.find((e) => name(e) === want) || els.find((e) => name(e).startsWith(want)) || els.find((e) => name(e).includes(want));
+  if (!el) return "not found";
+  if (el.tagName === "LABEL" && el.control) el = el.control;
+  el.scrollIntoView({ block: "center" });
+  el.focus();
+  el.click();
+  return "clicked: " + (name(el).slice(0, 60) || el.tagName.toLowerCase());
+})()`;
+
+async function click(text) {
+  const t = String(text || "").trim();
+  if (!t || t.length > 80) throw fail(400, "say which button or field to click");
+  if (PAYMENT_BUTTON.test(t)) throw fail(403, "the senior presses payment buttons themselves");
+  const js = CLICK_JS.replace("WANT", JSON.stringify(t));
+  const res = await runInEnkl(`tell application "Google Chrome" to execute active tab of front window javascript ${asStr(js)}`);
+  if (res === "not found") throw fail(404, `no button or field called "${t}" on the page`);
+  return res;
+}
+
+// Family list for invites: family.json next to this file (not in git), e.g.
+// [{"name": "Anna", "phone": "+43660..."}]. iMessage via the Messages app.
+const FAMILY_FILE = path.join(ROOT, "family.json");
+let lastMeeting = "";
+
+function family() {
+  try {
+    return JSON.parse(fs.readFileSync(FAMILY_FILE, "utf8")).filter((p) => p && p.name && p.phone);
+  } catch {
+    return [];
+  }
+}
+
+async function invite(names, link) {
+  const people = family();
+  const wanted = String(names || "").toLowerCase();
+  const chosen = /\b(all|everyone|everybody|family)\b/.test(wanted) ? people : people.filter((p) => wanted.includes(String(p.name).toLowerCase()));
+  if (!chosen.length) throw fail(404, `nobody by that name; family list: ${people.map((p) => p.name).join(", ") || "empty"}`);
+  if (!link) throw fail(400, "start the video call first");
+  const msg = `Hello! Join my video call now: ${link} (sent by Enkl)`;
+  for (const p of chosen) {
+    await runInEnkl(`tell application "Messages"
+  set s to 1st account whose service type = iMessage
+  send ${asStr(msg)} to participant ${asStr(p.phone)} of s
+end tell`);
+  }
+  return chosen.map((p) => p.name).join(", ");
 }
 
 // A video call link anyone can join without an account.
@@ -226,9 +305,35 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (req.method === "POST" && url.pathname === "/click") {
+    try {
+      const body = JSON.parse((await readBody(req)) || "{}");
+      json(res, 200, { ok: true, result: await click(body.text) });
+    } catch (e) {
+      json(res, e.status || 500, { error: e.status ? e.message : "click failed" });
+    }
+    return;
+  }
+
+  if (req.method === "POST" && url.pathname === "/invite") {
+    try {
+      const body = JSON.parse((await readBody(req)) || "{}");
+      json(res, 200, { ok: true, invited: await invite(body.names, body.url || lastMeeting) });
+    } catch (e) {
+      json(res, e.status || 500, { error: e.status ? e.message : "invite failed" });
+    }
+    return;
+  }
+
+  if (req.method === "GET" && url.pathname === "/family") {
+    json(res, 200, family().map((p) => p.name));
+    return;
+  }
+
   if (req.method === "POST" && url.pathname === "/meeting") {
     try {
       const link = meetingUrl();
+      lastMeeting = link;
       await openInBrowser(link);
       json(res, 200, { ok: true, url: link });
     } catch {
