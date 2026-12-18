@@ -40,7 +40,7 @@ Run it (each in its own terminal):
 ```bash
 cd grok-orchestrator && PORT=3001 npm start          # agent harness (researcher)
 cd workspace/site && node serve.mjs                   # demo bank and scam page, :8080
-open workspace/app/Enkl.app                           # Enkl app, :8090 (build once: workspace/app/make-mac-app.sh)
+open workspace/app/Enkl.app                           # Enkl app, :8090 (build once: workspace/app/make-mac-app.sh; every rebuild needs the Accessibility switch again)
 cd workspace/voice && uv run python agent.py dev      # Enkl voice agent (Percept-1)
 ```
 

@@ -141,41 +141,37 @@ function allowedOpenUrl(raw) {
   return parsed.href;
 }
 
-// PC control for Enkl (macOS System Events; the process running this server needs
-// Accessibility permission). Fixed actions only, so nothing else can be run.
-const KEYS = {
-  enter: "key code 36",
-  tab: "key code 48",
-  escape: "key code 53",
-  backspace: "key code 51",
-  scroll_down: "key code 121",
-  scroll_up: "key code 116",
-  zoom_in: 'keystroke "=" using command down',
-  zoom_out: 'keystroke "-" using command down',
-  zoom_reset: 'keystroke "0" using command down',
-  close_tab: 'keystroke "w" using command down',
-  go_back: 'keystroke "[" using command down',
-  reload: 'keystroke "r" using command down',
-};
-
-function osa(lines, args = []) {
-  return new Promise((resolve, reject) => {
-    const argv = lines.flatMap((l) => ["-e", l]);
-    execFile("osascript", [...argv, ...args], { timeout: 5000 }, (err) => (err ? reject(err) : resolve()));
-  });
-}
+// PC control: Enkl.app presses the keys itself (so macOS asks "Enkl" for Accessibility).
+// We drop one command into its private queue folder and wait for its result.
+const ACTIONS = new Set(["enter", "tab", "escape", "backspace", "scroll_down", "scroll_up",
+  "zoom_in", "zoom_out", "zoom_reset", "close_tab", "go_back", "reload", "type"]);
+const QUEUE = process.env.ENKL_QUEUE || "";
 
 async function control(action, text) {
+  if (!ACTIONS.has(action)) throw Object.assign(new Error("unknown action"), { status: 400 });
+  let t = "";
   if (action === "type") {
-    const t = String(text || "");
+    t = String(text || "").replace(/[\r\n]+/g, " ");
     if (!t || t.length > 200) throw Object.assign(new Error("bad text"), { status: 400 });
     // PINs and TANs are short digit-only codes: the senior types those, never Enkl.
     if (/^\s*\d{4,8}\s*$/.test(t)) throw Object.assign(new Error("codes are typed by the senior"), { status: 403 });
-    return osa(["on run argv", 'tell application "System Events" to keystroke (item 1 of argv)', "end run"], [t]);
   }
-  const k = KEYS[action];
-  if (!k) throw Object.assign(new Error("unknown action"), { status: 400 });
-  return osa([`tell application "System Events" to ${k}`]);
+  if (!QUEUE) throw Object.assign(new Error("start Enkl.app to control the PC"), { status: 503 });
+  const result = path.join(QUEUE, "result");
+  fs.rmSync(result, { force: true });
+  fs.writeFileSync(path.join(QUEUE, "cmd.tmp"), `${action}\n${t}`, { mode: 0o600 });
+  fs.renameSync(path.join(QUEUE, "cmd.tmp"), path.join(QUEUE, "cmd"));
+  for (let i = 0; i < 30; i++) {
+    await new Promise((r) => setTimeout(r, 100));
+    if (fs.existsSync(result)) {
+      const res = fs.readFileSync(result, "utf8");
+      fs.rmSync(result, { force: true });
+      if (res === "ok") return;
+      console.error("control:", res);
+      throw Object.assign(new Error("Enkl may not press keys yet: allow Enkl in Accessibility"), { status: 500 });
+    }
+  }
+  throw Object.assign(new Error("Enkl.app did not answer"), { status: 504 });
 }
 
 // A video call link anyone can join without an account.
@@ -225,7 +221,7 @@ const server = http.createServer(async (req, res) => {
       await control(String(body.action || ""), body.text);
       json(res, 200, { ok: true });
     } catch (e) {
-      json(res, e.status || 500, { error: e.status ? e.message : "control failed (check Accessibility permission)" });
+      json(res, e.status || 500, { error: e.status ? e.message : "control failed" });
     }
     return;
   }
