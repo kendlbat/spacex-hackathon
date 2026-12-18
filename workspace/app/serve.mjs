@@ -404,6 +404,16 @@ async function flowTransfer({ recipient, iban, amount, reference }) {
   return "The transfer is filled in and on the check page. Read the recipient, IBAN and amount back to them; they enter the TAN and press Confirm themselves.";
 }
 
+// Scam page: close Chrome's front tab directly (no key presses), even if the
+// page tries to keep people from leaving.
+async function flowCloseTab() {
+  const host = await runInEnkl(
+    `tell application "Google Chrome" to execute active tab of front window javascript ${asStr("window.onbeforeunload = null; window.addEventListener('beforeunload', (e) => e.stopImmediatePropagation(), true); location.host")}`,
+  );
+  await runInEnkl(`tell application "Google Chrome" to close active tab of front window`);
+  return `Closed the page${host && !host.startsWith("error") ? ` from ${host}` : ""}. It is gone from the screen.`;
+}
+
 // Family list for invites: family.json next to this file (not in git), e.g.
 // [{"name": "Anna", "phone": "+43660..."}]. iMessage via the Messages app.
 const FAMILY_FILE = path.join(ROOT, "family.json");
@@ -505,10 +515,14 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  if (req.method === "POST" && (url.pathname === "/flow/call" || url.pathname === "/flow/transfer")) {
+  if (req.method === "POST" && ["/flow/call", "/flow/transfer", "/flow/close-tab"].includes(url.pathname)) {
     try {
       const body = JSON.parse((await readBody(req)) || "{}");
-      const run = url.pathname === "/flow/call" ? () => flowCall(body.name, body.dry === true) : () => flowTransfer(body);
+      const run = {
+        "/flow/call": () => flowCall(body.name, body.dry === true),
+        "/flow/transfer": () => flowTransfer(body),
+        "/flow/close-tab": () => flowCloseTab(),
+      }[url.pathname];
       const result = await serial(run);
       console.log(url.pathname, "ok");
       json(res, 200, { ok: true, result });

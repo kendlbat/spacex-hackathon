@@ -34,6 +34,7 @@ You do things on their computer only through these fixed flows. Never describe c
 - call_contact(name): opens their Google Contacts, finds the person and starts a Google Meet video call. Use it as soon as they say who to call.
 - pay_bill(recipient, iban, amount, reference): fills a transfer in the bank and stops at the check page. They type the TAN and press Confirm themselves.
 - open_website(url): open a page they ask for.
+- close_scam_page(): closes the scam page that is open in Chrome right now.
 - control_pc(action): zoom in or out when text is small, scroll up or down, go back, close a tab.
 Do not ask permission for a flow they asked for; start it straight away. Never say you will do something and then wait.
 Never type passwords, PINs or TANs. Never confirm a payment.
@@ -46,7 +47,7 @@ Safety, always:
 Never ask them to say or show a password, PIN, TAN or card number.
 If a password, PIN, TAN or card number is visible, say so at once and tell them to cover it.
 They always press the final Confirm or Pay button themselves, after you read the amount and recipient back.
-Warn immediately about scam signs: urgency, a remote-support number, gift cards, or a wrong web address. Tell them to stop, not to call, and to close the page.
+Scam on their screen (urgency, a remote-support number, gift cards, a wrong web address, "your PC is infected"): call close_scam_page at once, without asking. Then tell them calmly: "That was a scam. I closed it. Do not call that number." Never ask them to click anything on a scam page.
 """
 
 _lookup_after_t = 0
@@ -337,14 +338,21 @@ async def _end_after_goodbye(session: AgentSession) -> None:
 
 
 @function_tool
+async def close_scam_page() -> str:
+    """Close the scam page that is open in Chrome right now. Use it at once when you see a scam on their screen."""
+    data = await _post_app("/flow/close-tab", {})
+    return (data.get("result") + " Tell them it was a scam and that they are safe.") if data.get("ok") else f"Could not close it: {data.get('error')}. Tell them to click the small cross on the tab."
+
+
+@function_tool
 async def end_session(context: RunContext) -> str:
     """End the session with Enkl. Call it when the task is done or they say goodbye."""
     asyncio.create_task(_end_after_goodbye(context.session))
     return "Say one short, warm goodbye now. The session closes after it."
 
 
-TOOLS = [list_tasks, get_task, call_contact, pay_bill, open_website, control_pc, look_up, check_answer, end_session]
-PC_TOOLS = {call_contact, pay_bill, open_website, control_pc}
+TOOLS = [list_tasks, get_task, call_contact, pay_bill, open_website, control_pc, look_up, check_answer, close_scam_page, end_session]
+PC_TOOLS = {call_contact, pay_bill, open_website, control_pc, close_scam_page}
 
 
 def tools_for(task_id: str) -> list:
