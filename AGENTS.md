@@ -87,7 +87,7 @@ Each top-level agent can have at most 5 helpers (`cfg.maxHelpers`).
 
 - One incoming message = one headless turn: `grok -p "[from <sender>] <text>" --output-format json --rules <harness instructions>`. The first turn uses `--session-id <uuid>`, later turns `--resume <uuid>`.
 - Agents talk only through `agentctl.mjs`, which POSTs to `/api/agentctl` with the agent's token. The token starts with the harness port and identifies the agent; nothing else in the request can claim a name.
-- Permissions: `--permission-mode acceptEdits` plus one allow rule, `Bash(node <path>/agentctl.mjs --token <token> *)`. Headless grok refuses every other shell command. `GROK_ALLOW` adds rules.
+- Permissions: `--permission-mode auto` (grok's reviewer approves or blocks each command) plus an allow rule for `Bash(node <path>/agentctl.mjs --token <token> *)`. Other modes break headless runs: the first command nobody can approve ends the whole turn. `GROK_ALLOW` adds rules.
 - Messages queue per agent. An agent handles one at a time; agents run in parallel.
 - Loop guards: `MAX_HOPS` (default 20) for agent-to-agent chains, `TURN_TIMEOUT_MIN` (default 15) per grok turn.
 - Spending cap: `BUDGET_USD` (default $50), counted from `total_cost_usd` in grok's JSON result and saved in `grok-orchestrator/spend.json`. The Grok plan's own limit applies as well (`grok usage`).
