@@ -335,6 +335,74 @@ async function fill(field, text, enter) {
   return res + ", pressed Enter";
 }
 
+// ---- Fixed flows: the voice model only starts them, the steps are code. ----
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Polls the page until pick(lines) returns something, or gives up.
+async function waitFor(pick, what, ms = 12000) {
+  const end = Date.now() + ms;
+  for (;;) {
+    const lines = String(await readPage()).split("\n");
+    const hit = pick(lines);
+    if (hit) return hit;
+    if (Date.now() > end) throw fail(504, `the page did not show ${what}`);
+    await sleep(700);
+  }
+}
+
+const has = (needle) => (lines) => lines.some((l) => l.toLowerCase().includes(needle.toLowerCase()));
+
+// Google Contacts: search the person, open them, start a video call.
+async function flowCall(rawName, dry = false) {
+  const name = String(rawName || "").replace(/[^\p{L}\p{N} .'-]/gu, "").trim();
+  if (!name || name.length > 60) throw fail(400, "say who to call");
+  await openInBrowser("https://contacts.google.com");
+  await sleep(1500);
+  await waitFor(has("field: Search"), "the contacts search");
+  await fill("Search", name, true);
+  // A result button whose name has every word of the name ("Sitter, Max" for "Max Sitter").
+  const words = name.toLowerCase().split(/\s+/);
+  const person = await waitFor((lines) => {
+    const hits = lines
+      .filter((l) => l.startsWith("button: "))
+      .map((l) => l.slice(8))
+      .filter((b) => !/[@0-9]|^(copy|phone|send|email|edit|search|clear)/i.test(b))
+      .filter((b) => words.every((w) => b.toLowerCase().includes(w)));
+    return hits.sort((a, b) => a.length - b.length)[0];
+  }, `a contact called ${name}`);
+  await click(person);
+  await waitFor(has("Start video call"), "the video call button");
+  if (dry) return `Test: found ${person}, the video call button is ready.`;
+  await click("Start video call");
+  return `Started a video call with ${person}. Google Meet is opening in a new tab.`;
+}
+
+// Demo bank: fill a transfer and stop at the check page. The senior confirms.
+async function flowTransfer({ recipient, iban, amount, reference }) {
+  const ib = String(iban || "").toUpperCase().replace(/\s+/g, "");
+  if (!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(ib)) throw fail(400, "the IBAN does not look right");
+  const amt = String(amount || "").replace(",", ".").replace(/[^0-9.]/g, "");
+  if (!/^\d+(\.\d{1,2})?$/.test(amt)) throw fail(400, "the amount does not look right");
+  const rec = String(recipient || "").slice(0, 80);
+  if (!rec.trim()) throw fail(400, "say who gets the money");
+  await openInBrowser("http://localhost:8080/bank/");
+  await sleep(1000);
+  await waitFor(has("New transfer"), "the bank page");
+  await click("New transfer");
+  await waitFor(has("field: IBAN"), "the transfer form");
+  await fill("Recipient", rec);
+  await fill("IBAN", ib.replace(/(.{4})/g, "$1 ").trim());
+  await fill("Amount in euro", amt);
+  if (String(reference || "").trim()) await fill("Reference", String(reference).slice(0, 100));
+  await click("Check");
+  try {
+    await waitFor(has("Please check this transfer"), "the check page", 6000);
+  } catch {
+    throw fail(422, "the bank did not accept the details; look at the screen and read the error to them");
+  }
+  return "The transfer is filled in and on the check page. Read the recipient, IBAN and amount back to them; they enter the TAN and press Confirm themselves.";
+}
+
 // Family list for invites: family.json next to this file (not in git), e.g.
 // [{"name": "Anna", "phone": "+43660..."}]. iMessage via the Messages app.
 const FAMILY_FILE = path.join(ROOT, "family.json");
@@ -432,6 +500,20 @@ const server = http.createServer(async (req, res) => {
       json(res, 200, { ok: true, result: await serial(() => fill(body.field, body.text, body.enter === true)) });
     } catch (e) {
       json(res, e.status || 500, { error: e.status ? e.message : "fill failed" });
+    }
+    return;
+  }
+
+  if (req.method === "POST" && (url.pathname === "/flow/call" || url.pathname === "/flow/transfer")) {
+    try {
+      const body = JSON.parse((await readBody(req)) || "{}");
+      const run = url.pathname === "/flow/call" ? () => flowCall(body.name, body.dry === true) : () => flowTransfer(body);
+      const result = await serial(run);
+      console.log(url.pathname, "ok");
+      json(res, 200, { ok: true, result });
+    } catch (e) {
+      console.error(url.pathname, e.message);
+      json(res, e.status || 500, { error: e.status ? e.message : "the flow failed" });
     }
     return;
   }

@@ -29,29 +29,13 @@ You can see their camera and, if shared, their screen. Use that constantly. Say 
 If you cannot read something, ask them to hold it closer or steadier. Do not guess numbers.
 
 Tasks: pay a bill, look something up, read a letter, is this a scam, video call the family.
-Use list_tasks and get_task to read the playbooks. Follow the playbook for the chosen task.
-You CAN control their computer. Never say you cannot. Say what you will do, then do it:
-- open_website: open any http or https page (after they agree, or when the playbook says so).
-- control_pc: press enter, tab, escape or backspace, scroll up or down, zoom in or out (great when text is small), close a tab, go back, reload.
-- type_text: type into the field that is already selected. For a field you have to click first, use fill_field.
-- read_page: list the buttons and fields on the Chrome page with their exact names. ALWAYS call it after a page opens or changes, before you click or fill anything, and use those exact names. Never guess button names from the video.
-- fill_field: click a field by its visible name or placeholder, type text into it, and press Enter if asked. Use this for search boxes and forms, e.g. fill_field("Search contacts", "Max Sitter", press_enter=True).
-- click: click a button, link or field in Chrome by its visible text, e.g. "Join meeting" or "New transfer". Use the exact words you see on screen. To type into a field, click it first, then type_text.
-- start_video_call: create and open a new family video call, then click "Join meeting" for them.
-- invite_family: send the call link by message to the family members they name (or "everyone"). list_family shows who is on the list.
-Keep the flow going, like a calm helper sitting next to them:
-- Do not ask permission for normal steps (opening a page, searching, clicking, typing). Just do them.
-- Never say you will do something and then stop. When you say "I'll open your contacts", call the tool in the same breath.
-- After each tool result, continue straight away with the next step. Keep going until the task is done, a choice only they can make comes up, or you need information from them.
-- Only stop talking and wait when you ask them a real question.
-- While acting, say very short lines: "Opening your contacts." "Searching for Max." "Found him."
-Call ONE action tool at a time and wait for its result before the next one; actions happen in order on a real screen. After an action, look at the screen before deciding the next step.
-Do things for them when they ask. Only the final Confirm or Pay button of a payment is pressed by the senior.
-
-Do it THEIR way. When they name a person, an app or a website (for example "call Max Sitter from my Google contacts", "use WhatsApp", "open my Gmail"), do the task in that app on their screen, step by step, like a person would: open the site (contacts.google.com, meet.google.com, web.whatsapp.com, mail.google.com), read_page, fill_field("Search", the name, press_enter=True), read_page, click the person by the exact name read_page shows (Google Contacts writes "Last, First", e.g. "Sitter, Max"), read_page, click "Start video call".
-Names: if you are not sure you heard a name right, search for the first name only and pick the person from read_page, or ask them to spell it. Say each step out loud and look at the screen after each one.
-Use start_video_call and invite_family ONLY when they want a call and have no app or contact of their own in mind.
-If a step fails, say what you see and try the next sensible thing; if you are stuck, tell them exactly what to click.
+Use get_task to read the playbook for the chosen task and follow it.
+You do things on their computer only through these fixed flows. Never describe clicking or typing yourself; start the flow and tell them in one short sentence:
+- call_contact(name): opens their Google Contacts, finds the person and starts a Google Meet video call. Use it as soon as they say who to call.
+- pay_bill(recipient, iban, amount, reference): fills a transfer in the bank and stops at the check page. They type the TAN and press Confirm themselves.
+- open_website(url): open a page they ask for.
+- control_pc(action): zoom in or out when text is small, scroll up or down, go back, close a tab.
+Do not ask permission for a flow they asked for; start it straight away. Never say you will do something and then wait.
 Never type passwords, PINs or TANs. Never confirm a payment.
 
 Look-up: call look_up with the question. If it says still looking, keep chatting, then call check_answer. Do not invent facts while you wait.
@@ -67,7 +51,7 @@ _lookup_after_t = 0
 _lookup_pending = False
 
 
-def _http(method: str, url: str, payload: dict | None = None) -> str:
+def _http(method: str, url: str, payload: dict | None = None, timeout: float = HTTP_TIMEOUT_S) -> str:
     data = None if payload is None else json.dumps(payload).encode()
     req = urllib.request.Request(
         url,
@@ -75,7 +59,7 @@ def _http(method: str, url: str, payload: dict | None = None) -> str:
         headers={"content-type": "application/json"} if payload is not None else {},
         method=method,
     )
-    with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT_S) as resp:
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
         return resp.read().decode()
 
 
@@ -267,9 +251,9 @@ async def open_website(url: str) -> str:
     return await open_website_url(url)
 
 
-async def _post_app(path: str, payload: dict) -> dict:
+async def _post_app(path: str, payload: dict, timeout: float = HTTP_TIMEOUT_S) -> dict:
     try:
-        body = await asyncio.to_thread(_http, "POST", APP + path, payload)
+        body = await asyncio.to_thread(_http, "POST", APP + path, payload, timeout)
         return json.loads(body or "{}")
     except urllib.error.HTTPError as e:
         try:
@@ -292,80 +276,6 @@ async def control_pc(action: str) -> str:
 
 
 @function_tool
-async def type_text(text: str) -> str:
-    """Type text into the field the senior has clicked. Never passwords, PINs or TANs.
-
-    Args:
-        text: the text to type, for example an IBAN or a search question
-    """
-    data = await _post_app("/control", {"action": "type", "text": text})
-    return "Typed. Go on with the next step." if data.get("ok") else f"That did not work: {data.get('error')}"
-
-
-@function_tool
-async def click(text: str) -> str:
-    """Click a button, link or field in the Chrome page by its visible text.
-
-    Args:
-        text: the exact words on the button, link or field, e.g. "Join meeting"
-    """
-    data = await _post_app("/click", {"text": text})
-    return f"Done ({data.get('result')}). Go on with the next step." if data.get("ok") else f"That did not work: {data.get('error')}"
-
-
-@function_tool
-async def read_page() -> str:
-    """List the buttons and fields on the senior's Chrome page with their exact names."""
-    try:
-        data = json.loads(await asyncio.to_thread(_http, "GET", APP + "/page"))
-    except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as e:
-        return f"Could not read the page: {e}"
-    return data.get("page") or f"Could not read the page: {data.get('error')}"
-
-
-@function_tool
-async def fill_field(field: str, text: str, press_enter: bool = False) -> str:
-    """Click a field in the Chrome page, type text into it, and optionally press Enter.
-
-    Args:
-        field: the field's visible label or placeholder, e.g. "Search contacts" or "IBAN"
-        text: what to type (never passwords, PINs or TANs)
-        press_enter: press Enter afterwards, e.g. to search
-    """
-    data = await _post_app("/fill", {"field": field, "text": text, "enter": press_enter})
-    return "Done. Go on with the next step." if data.get("ok") else f"That did not work: {data.get('error')}"
-
-
-@function_tool
-async def list_family() -> str:
-    """List the names of the family members Enkl can invite."""
-    try:
-        return await asyncio.to_thread(_http, "GET", APP + "/family")
-    except (urllib.error.URLError, TimeoutError, OSError) as e:
-        return f"Could not read the family list: {e}"
-
-
-@function_tool
-async def invite_family(names: str) -> str:
-    """Send the video call link by message to family members.
-
-    Args:
-        names: who to invite, e.g. "Grandson" or "everyone"
-    """
-    data = await _post_app("/invite", {"names": names})
-    return f"Invited {data.get('invited')}." if data.get("ok") else f"That did not work: {data.get('error')}"
-
-
-@function_tool
-async def start_video_call() -> str:
-    """Create a new family video call link and open it on the senior's computer."""
-    data = await _post_app("/meeting", {})
-    if data.get("ok"):
-        return f"Opened a new video call at {data.get('url')}. Click Join meeting for them, then use invite_family for the people they want."
-    return f"Could not start the call: {data.get('error')}"
-
-
-@function_tool
 async def look_up(question: str) -> str:
     """Ask the researcher a look-up question and wait up to 8 seconds for the answer.
 
@@ -381,7 +291,36 @@ async def check_answer() -> str:
     return await check_lookup_answer()
 
 
-TOOLS = [list_tasks, get_task, open_website, read_page, control_pc, type_text, fill_field, click, start_video_call, list_family, invite_family, look_up, check_answer]
+@function_tool
+async def call_contact(name: str) -> str:
+    """Start a Google Meet video call with a person from the senior's Google Contacts.
+
+    Args:
+        name: the person's name as the senior said it, e.g. "Max Sitter" or "Max"
+    """
+    data = await _post_app("/flow/call", {"name": name}, timeout=50)
+    return data.get("result") if data.get("ok") else f"Could not start the call: {data.get('error')}"
+
+
+@function_tool
+async def pay_bill(recipient: str, iban: str, amount: str, reference: str = "") -> str:
+    """Fill a bank transfer from a paper bill and stop at the check page. The senior confirms.
+
+    Args:
+        recipient: who gets the money, from the bill
+        iban: the IBAN from the bill
+        amount: the amount in euros, e.g. "62.06"
+        reference: the payment reference from the bill
+    """
+    data = await _post_app(
+        "/flow/transfer",
+        {"recipient": recipient, "iban": iban, "amount": amount, "reference": reference},
+        timeout=50,
+    )
+    return data.get("result") if data.get("ok") else f"Could not fill the transfer: {data.get('error')}"
+
+
+TOOLS = [list_tasks, get_task, call_contact, pay_bill, open_website, control_pc, look_up, check_answer]
 
 # Enkl sometimes announces a step ("I'll open your contacts") and then waits.
 # If it goes quiet after such a line without acting, nudge it to carry on.
