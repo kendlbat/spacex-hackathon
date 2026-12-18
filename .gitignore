@@ -5,3 +5,4 @@ __pycache__/
 .env.local
 workspace/app/Enkl.app/
 workspace/app/family.json
+workspace/app/settings.json

@@ -564,6 +564,22 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  // Settings: home station for train trips (settings.json, not in git).
+  if (url.pathname === "/settings") {
+    const file = path.join(ROOT, "settings.json");
+    const read = () => { try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return {}; } };
+    if (req.method === "GET") { json(res, 200, { home: String(read().home || "") }); return; }
+    if (req.method === "POST") {
+      try {
+        const body = JSON.parse((await readBody(req)) || "{}");
+        const home = String(body.home || "").replace(/[^\p{L}\p{N} .,'()-]/gu, "").trim().slice(0, 80);
+        fs.writeFileSync(file, JSON.stringify({ ...read(), home }, null, 2) + "\n", { mode: 0o600 });
+        json(res, 200, { ok: true, home });
+      } catch { json(res, 400, { error: "could not save" }); }
+      return;
+    }
+  }
+
   if (req.method === "POST" && url.pathname === "/family") {
     try {
       const body = JSON.parse((await readBody(req)) || "{}");
