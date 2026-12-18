@@ -1,0 +1,18 @@
+{
+  "duration": 85,
+  "assertions": [
+    { "kind": "appearsBy", "selector": "#cap-read", "bySec": 0.8 },
+    { "kind": "appearsBy", "selector": "#cap-bank", "bySec": 15.6 },
+    { "kind": "appearsBy", "selector": "#cap-digit", "bySec": 33.4 },
+    { "kind": "appearsBy", "selector": "#cap-scam", "bySec": 45.8 },
+    { "kind": "appearsBy", "selector": "#cap-family", "bySec": 60.6 },
+    { "kind": "appearsBy", "selector": "#cap-meet", "bySec": 72.2 },
+    { "kind": "before", "a": "#cap-read", "b": "#cap-bank" },
+    { "kind": "before", "a": "#cap-bank", "b": "#cap-digit" },
+    { "kind": "before", "a": "#cap-digit", "b": "#cap-scam" },
+    { "kind": "before", "a": "#cap-scam", "b": "#cap-family" },
+    { "kind": "before", "a": "#cap-family", "b": "#cap-meet" },
+    { "kind": "staysInFrame", "selector": "#cap-bank" },
+    { "kind": "staysInFrame", "selector": "#cap-scam" }
+  ]
+}

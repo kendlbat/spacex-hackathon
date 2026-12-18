@@ -1,0 +1,148 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: transparent;
+      font-family: "EB Garamond", Georgia, serif;
+      color: #fffaf1;
+    }
+    #clip-read,
+    #clip-bank,
+    #clip-digit,
+    #clip-scam,
+    #clip-family,
+    #clip-meet {
+      position: absolute;
+      left: 192px;
+      right: auto;
+      top: auto;
+      bottom: 120px;
+      width: auto;
+      height: auto;
+      max-width: 1400px;
+    }
+    /* Opacity only. A slide would be the motion this pitch leaves out. */
+    .lt-face {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      padding: 22px 36px 22px 24px;
+      background: #1b140c;
+      border-radius: 18px;
+      opacity: 0;
+      visibility: hidden;
+    }
+    .mark { width: 72px; height: 72px; flex: none; }
+    .lt-face p {
+      margin: 0;
+      font-size: 52px;
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+  </style>
+  <div id="root" data-composition-id="lower-third" data-width="1920" data-height="1080">
+    <div id="clip-read" class="clip" data-start="0.2" data-duration="14.4" data-track-index="1" data-layout-allow-caption-zone>
+      <div class="lt-face" id="face-read">
+        <svg class="mark" viewBox="0 0 72 72" aria-hidden="true">
+          <circle cx="36" cy="36" r="34" fill="#8a3b12"/>
+          <circle cx="36" cy="30" r="14" fill="#f4ead8"/>
+          <path d="M16 58c4-12 14-18 20-18s16 6 20 18" fill="#f4ead8"/>
+          <circle cx="31" cy="29" r="2.2" fill="#1b140c"/>
+          <circle cx="41" cy="29" r="2.2" fill="#1b140c"/>
+          <path d="M30 36c2.4 3 9.6 3 12 0" fill="none" stroke="#1b140c" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        <p id="cap-read">Reads the bill.</p>
+      </div>
+    </div>
+
+    <div id="clip-bank" class="clip" data-start="15" data-duration="17.4" data-track-index="2" data-layout-allow-caption-zone>
+      <div class="lt-face" id="face-bank">
+        <svg class="mark" viewBox="0 0 72 72" aria-hidden="true">
+          <circle cx="36" cy="36" r="34" fill="#8a3b12"/>
+          <circle cx="36" cy="30" r="14" fill="#f4ead8"/>
+          <path d="M16 58c4-12 14-18 20-18s16 6 20 18" fill="#f4ead8"/>
+          <circle cx="31" cy="29" r="2.2" fill="#1b140c"/>
+          <circle cx="41" cy="29" r="2.2" fill="#1b140c"/>
+          <path d="M30 36c2.4 3 9.6 3 12 0" fill="none" stroke="#1b140c" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        <p id="cap-bank">Opens the bank. Types the IBAN.</p>
+      </div>
+    </div>
+
+    <div id="clip-digit" class="clip" data-start="32.8" data-duration="11.8" data-track-index="3" data-layout-allow-caption-zone>
+      <div class="lt-face" id="face-digit">
+        <svg class="mark" viewBox="0 0 72 72" aria-hidden="true">
+          <circle cx="36" cy="36" r="34" fill="#8a3b12"/>
+          <circle cx="36" cy="30" r="14" fill="#f4ead8"/>
+          <path d="M16 58c4-12 14-18 20-18s16 6 20 18" fill="#f4ead8"/>
+          <circle cx="31" cy="29" r="2.2" fill="#1b140c"/>
+          <circle cx="41" cy="29" r="2.2" fill="#1b140c"/>
+          <path d="M30 36c2.4 3 9.6 3 12 0" fill="none" stroke="#1b140c" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        <p id="cap-digit">Catches a wrong digit.</p>
+      </div>
+    </div>
+
+    <div id="clip-scam" class="clip" data-start="45.2" data-duration="14.2" data-track-index="4" data-layout-allow-caption-zone>
+      <div class="lt-face" id="face-scam">
+        <svg class="mark" viewBox="0 0 72 72" aria-hidden="true">
+          <circle cx="36" cy="36" r="34" fill="#8a3b12"/>
+          <circle cx="36" cy="30" r="14" fill="#f4ead8"/>
+          <path d="M16 58c4-12 14-18 20-18s16 6 20 18" fill="#f4ead8"/>
+          <circle cx="31" cy="29" r="2.2" fill="#1b140c"/>
+          <circle cx="41" cy="29" r="2.2" fill="#1b140c"/>
+          <path d="M30 36c2.4 3 9.6 3 12 0" fill="none" stroke="#1b140c" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        <p id="cap-scam">That's a scam. Don't call.</p>
+      </div>
+    </div>
+
+    <div id="clip-family" class="clip" data-start="60" data-duration="11.2" data-track-index="5" data-layout-allow-caption-zone>
+      <div class="lt-face" id="face-family">
+        <svg class="mark" viewBox="0 0 72 72" aria-hidden="true">
+          <circle cx="36" cy="36" r="34" fill="#8a3b12"/>
+          <circle cx="36" cy="30" r="14" fill="#f4ead8"/>
+          <path d="M16 58c4-12 14-18 20-18s16 6 20 18" fill="#f4ead8"/>
+          <circle cx="31" cy="29" r="2.2" fill="#1b140c"/>
+          <circle cx="41" cy="29" r="2.2" fill="#1b140c"/>
+          <path d="M30 36c2.4 3 9.6 3 12 0" fill="none" stroke="#1b140c" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        <p id="cap-family">Call family.</p>
+      </div>
+    </div>
+
+    <div id="clip-meet" class="clip" data-start="71.6" data-duration="12.2" data-track-index="6" data-layout-allow-caption-zone>
+      <div class="lt-face" id="face-meet">
+        <svg class="mark" viewBox="0 0 72 72" aria-hidden="true">
+          <circle cx="36" cy="36" r="34" fill="#8a3b12"/>
+          <circle cx="36" cy="30" r="14" fill="#f4ead8"/>
+          <path d="M16 58c4-12 14-18 20-18s16 6 20 18" fill="#f4ead8"/>
+          <circle cx="31" cy="29" r="2.2" fill="#1b140c"/>
+          <circle cx="41" cy="29" r="2.2" fill="#1b140c"/>
+          <path d="M30 36c2.4 3 9.6 3 12 0" fill="none" stroke="#1b140c" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        <p id="cap-meet">Enkl starts the video call.</p>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    function beat(face, start, end) {
+      tl.set(face, { opacity: 0, visibility: "hidden" }, 0);
+      tl.set(face, { visibility: "visible" }, start);
+      tl.fromTo(face, { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, start);
+      tl.to(face, { opacity: 0, duration: 0.22, ease: "power2.in" }, end - 0.22);
+      tl.set(face, { opacity: 0, visibility: "hidden" }, end);
+    }
+    beat("#face-read", 0.2, 14.6);
+    beat("#face-bank", 15, 32.4);
+    beat("#face-digit", 32.8, 44.6);
+    beat("#face-scam", 45.2, 59.4);
+    beat("#face-family", 60, 71.2);
+    beat("#face-meet", 71.6, 83.8);
+    window.__timelines = window.__timelines || {};
+    window.__timelines["lower-third"] = tl;
+  </script>
+</template>

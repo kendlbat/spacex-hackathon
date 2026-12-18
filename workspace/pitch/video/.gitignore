@@ -1,0 +1,5 @@
+*.mp4
+out/
+.impeccable/
+.hyperframes/
+node_modules/

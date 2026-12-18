@@ -1,0 +1,108 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: transparent;
+      font-family: "EB Garamond", Georgia, serif;
+      color: #1b140c;
+    }
+    #agents-clip {
+      position: absolute;
+      left: 192px;
+      right: 192px;
+      top: auto;
+      bottom: 108px;
+      width: auto;
+      height: auto;
+    }
+    #agents-face {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      opacity: 0;
+    }
+    #agents-kicker {
+      margin: 0;
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+    #agent-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+    .card {
+      background: #fffaf1;
+      border: 3px solid #1b140c;
+      border-radius: 16px;
+      padding: 14px 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .path {
+      margin: 0;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 28px;
+      line-height: 1.25;
+      font-weight: 400;
+    }
+    .card h2 {
+      margin: 0;
+      font-size: 40px;
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+    }
+    .role {
+      margin: 0;
+      font-size: 28px;
+      line-height: 1.2;
+    }
+  </style>
+  <div id="root" data-composition-id="agents" data-width="1920" data-height="1080">
+    <div
+      id="agents-clip"
+      class="clip"
+      data-start="0"
+      data-duration="6"
+      data-track-index="1"
+    >
+      <div id="agents-face">
+        <p id="agents-kicker">Four Grok Build agents</p>
+        <div id="agent-row">
+          <article class="card" id="card-app">
+            <p class="path">workspace/app</p>
+            <h2>App</h2>
+            <p class="role">The senior's app</p>
+          </article>
+          <article class="card" id="card-voice">
+            <p class="path">workspace/voice</p>
+            <h2>Voice</h2>
+            <p class="role">Enkl on Percept-1</p>
+          </article>
+          <article class="card" id="card-tasks">
+            <p class="path">workspace/tasks</p>
+            <h2>Playbooks</h2>
+            <p class="role">The five tasks</p>
+          </article>
+          <article class="card" id="card-site">
+            <p class="path">workspace/site</p>
+            <h2>Demo sites</h2>
+            <p class="role">Bank, scam, and bill</p>
+          </article>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#agents-face", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 0.15);
+    tl.to("#agents-face", { opacity: 0, duration: 0.28, ease: "power2.in" }, 5.6);
+    window.__timelines = window.__timelines || {};
+    window.__timelines["agents"] = tl;
+  </script>
+</template>

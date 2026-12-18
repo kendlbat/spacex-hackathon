@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en" data-resolution="landscape" data-composition-variables='[{"id":"endLine","type":"string","label":"End line","default":"Enkl sees, talks and helps, built today with Mazed Percept-1 and Grok Build."}]'>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --bg: #f4ead8;
+        --ink: #1b140c;
+        --font-display: "EB Garamond", Georgia, serif;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--font-display);
+      }
+      #root { position: relative; width: 1920px; height: 1080px; }
+      #footage {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1920px;
+        height: 1080px;
+        object-fit: contain;
+        background: var(--bg);
+        z-index: 1;
+      }
+      /* 0:15 bill, then 1:00 scam. One captions host. */
+      #lower-third { z-index: 5; }
+      /* 1:40 logo. The agents host is a short optional insert on top of it. */
+      #end-card { z-index: 10; }
+      #agents { z-index: 20; }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="120"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <video
+        id="footage"
+        class="clip"
+        src="assets/pitch.mp4"
+        data-start="0"
+        data-duration="120"
+        data-track-index="0"
+        data-hold
+        data-has-audio="true"
+        data-volume="1"
+        playsinline
+      ></video>
+
+      <div
+        id="lower-third"
+        data-composition-id="lower-third"
+        data-composition-src="compositions/lower-third.html"
+        data-start="15"
+        data-duration="85"
+        data-track-index="1"
+        data-track-kind="captions"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+
+      <div
+        id="end-card"
+        data-composition-id="end-card"
+        data-composition-src="compositions/end-card.html"
+        data-start="100"
+        data-duration="20"
+        data-track-index="3"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+
+      <!-- Optional. Delete this host to leave the logo beat clean. -->
+      <div
+        id="agents"
+        data-composition-id="agents"
+        data-composition-src="compositions/agents.html"
+        data-start="105.5"
+        data-duration="6"
+        data-track-index="2"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

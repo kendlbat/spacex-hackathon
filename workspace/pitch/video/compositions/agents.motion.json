@@ -1,0 +1,9 @@
+{
+  "duration": 6,
+  "assertions": [
+    { "kind": "appearsBy", "selector": "#agents-kicker", "bySec": 0.7 },
+    { "kind": "appearsBy", "selector": "#card-app", "bySec": 0.7 },
+    { "kind": "appearsBy", "selector": "#card-site", "bySec": 0.8 },
+    { "kind": "staysInFrame", "selector": "#card-tasks" }
+  ]
+}

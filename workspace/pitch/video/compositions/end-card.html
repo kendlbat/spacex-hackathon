@@ -1,0 +1,74 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: transparent;
+      font-family: "EB Garamond", Georgia, serif;
+      color: #1b140c;
+    }
+    #paper {
+      position: absolute;
+      inset: 0;
+      background: #f4ead8;
+    }
+    #end-clip {
+      position: absolute;
+      left: 192px;
+      right: 192px;
+      top: 96px;
+      bottom: 340px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 20px;
+    }
+    .mark { width: 128px; height: 128px; }
+    #end-name {
+      margin: 0;
+      font-size: 132px;
+      font-weight: 700;
+      line-height: 0.92;
+      letter-spacing: -0.035em;
+    }
+    #end-line {
+      margin: 8px 0 0;
+      max-width: 1400px;
+      font-size: 44px;
+      font-weight: 700;
+      line-height: 1.22;
+      letter-spacing: -0.02em;
+      opacity: 0;
+    }
+  </style>
+  <div id="root" data-composition-id="end-card" data-width="1920" data-height="1080">
+    <div id="paper" data-layout-ignore></div>
+    <div
+      id="end-clip"
+      class="clip"
+      data-start="0"
+      data-duration="20"
+      data-track-index="1"
+      data-hold
+    >
+      <svg class="mark" id="end-mark" viewBox="0 0 72 72" aria-hidden="true">
+        <circle cx="36" cy="36" r="34" fill="#8a3b12"/>
+        <circle cx="36" cy="30" r="14" fill="#f4ead8"/>
+        <path d="M16 58c4-12 14-18 20-18s16 6 20 18" fill="#f4ead8"/>
+        <circle cx="31" cy="29" r="2.2" fill="#1b140c"/>
+        <circle cx="41" cy="29" r="2.2" fill="#1b140c"/>
+        <path d="M30 36c2.4 3 9.6 3 12 0" fill="none" stroke="#1b140c" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
+      <h1 id="end-name">Enkl.</h1>
+      <p id="end-line" data-var-text="endLine">Enkl sees, talks and helps, built today with Mazed Percept-1 and Grok Build.</p>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#end-line", { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "power2.out" }, 0.55);
+    window.__timelines = window.__timelines || {};
+    window.__timelines["end-card"] = tl;
+  </script>
+</template>
