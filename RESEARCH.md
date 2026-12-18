@@ -1,5 +1,25 @@
 # Research: Mazed + Imploa lanes (18 Dec 2026)
 
+## UPDATE 12:05: the Mazed challenge uses Percept-1, not the no-code canvas
+The Luma blast (11:40) gives every team a Mazed API key for **Percept-1** (https://percept.mazed.ai). Its docs replace the Mazed guesses further down.
+- **What it is:** a full-duplex voice + vision model. It sees the user's camera or screen share.
+- **How it runs:** as a **LiveKit Agents plugin**, Python only:
+  - Install: `uv add "livekit-plugins-mazed @ https://percept.mazed.ai/downloads/livekit_plugins_mazed-0.1.0-py3-none-any.whl"`
+  - Use: `AgentSession(llm=mazed.realtime.RealtimeModel(voice="sophie"))`, or `mazed.PerceptSession(...)`
+- **Tools are plain `@function_tool` Python functions in our process.** No HTTP action nodes or tunnel URLs needed: the voice agent calls our project-room code directly (create task, status, approve). Limits: 55 s timeout, ~14 KB result.
+- **Needs a LiveKit Cloud project** (`LIVEKIT_URL/API_KEY/API_SECRET`). A localhost LiveKit server won't work. Talk to the agent from LiveKit's Agent Console/Playground or any LiveKit frontend; `console` mode is not supported.
+- **Beta limits:**
+  - English only.
+  - Voices: `derek` and `sophie`.
+  - Sessions up to 6 h; concurrency is per key.
+  - No session resumption.
+- **Key:** `MAZED_API_KEY` is in `.env`, which git ignores. It is checked: `POST /v1/sessions` returns 400 `invalid_livekit_url` (auth OK).
+- **Organiser ranking from the blast:**
+  1. Build something cool.
+  2. Build something that can see and talk (Mazed).
+  3. Best shared workspace (Imploa).
+  4. Crypto.
+
 Sources retrieved 2026-12-18. Nothing here has been tested against the live products yet.
 
 ## The one product
