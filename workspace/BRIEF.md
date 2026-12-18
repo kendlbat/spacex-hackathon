@@ -1,67 +1,99 @@
-# Napkin: brief for the agent team
+# Enkl: team brief
 
 Grok Build Hackathon Vienna, Mazed track ("build something that can see and talk").
-Build ends **18:00 today. Each part should work by 14:30.** A live demo that works beats features.
+Build ends **18:00 today**. Every part must work alone by **15:00**; 15:00 to 17:00 is joint testing and the demo; 17:00 to 18:00 pitch video and submission.
 
-## The demo
+## The product
 
-**Draw an app on a napkin, show it to the camera, watch it get built.**
+**Enkl** (from "Enkel", grandchild) is the patient grandchild that is always there. It helps older people with everyday digital tasks.
 
-1. A judge sketches an app on paper (tip calculator, to-do list, pomodoro timer, a tiny game...).
-2. They hold it up to the webcam and explain it out loud.
-3. **Pixel** (Mazed Percept-1, sees the camera and talks) describes what it sees, asks at most one short question, then calls `build_app` with a precise spec.
-4. The **`builder`** Grok agent writes the app. It appears on the big screen by itself, within about a minute.
-5. The judge keeps changing it by voice ("bigger button", "dark mode"). Pixel can look at the result (screen share) and confirm.
+- The senior opens the Enkl app and presses one big button. Enkl **sees their screen** (screen share) and **their camera** (e.g. a paper bill held up), and **talks them through the task** step by step: "Now click the big blue button at the top right. Yes, that one."
+- It watches what they do and **catches mistakes and scams as they happen**: "Stop, this page is not your bank. Close it."
+- **Predefined tasks** (big cards in the app): pay a bill, look something up, read a letter, is this a scam?, video call the family. Each task is a playbook Enkl follows.
+- **Light remote access:** Enkl can open the right website on the senior's PC for them. It never types passwords, PINs or TANs and never confirms a payment: the senior always does that themselves.
 
-## Parts and owners (all inside `workspace/`)
+Why Mazed: everything above is live vision plus voice in one model (Percept-1). No chatbot that needs screenshots uploaded can do this.
+Why Grok: the `researcher` Grok agent answers "look something up" questions in the background, and Grok Build built all of this.
+
+## Demo script (3 minutes, all on this laptop)
+
+1. Senior opens http://localhost:8090, taps **"Pay a bill"**. Enkl greets them, asks them to hold the paper bill up to the camera, reads IBAN, amount and reference out loud.
+2. Enkl opens the demo bank (http://localhost:8080/bank) on the PC and guides the transfer field by field, correcting a wrong digit in the IBAN live. The senior confirms the payment themselves.
+3. A fake "Your PC is infected, call this number" page pops up. Enkl spots it immediately and calms them down: "That is a scam. Don't call. Close the tab."
+4. "Enkl, when does the pharmacy on Mariahilfer Straße close?" Enkl asks the researcher and answers a few seconds later.
+
+## Folders and owners (all inside `workspace/`)
 
 | Folder | Owner | What |
 | --- | --- | --- |
-| `site/` | `site-dev` | Where the built app lives, served with live reload on :8080 |
-| `voice/` | `voice-dev` | Pixel, the Percept-1 agent (Python, LiveKit) |
-| `stage/` | `stage-dev` | The Napkin call page: what the audience sees, on :8090 |
+| `app/` | `app-dev` | The senior's app on :8090: big buttons, task cards, call, captions |
+| `voice/` | `voice-dev` | Enkl, the Percept-1 agent (Python, LiveKit) |
+| `tasks/` | `tasks-dev` | The predefined task playbooks (Markdown) |
+| `site/` | `demo-dev` | Fictional demo websites for the live demo on :8080 (bank, scam page) |
 
-Runtime agent (in the harness on :3001): **`builder`** receives specs and change requests from Pixel and edits `site/`.
+Runtime Grok agent in the harness (http://localhost:3001): **`researcher`**, answers look-up questions.
 
-Do not edit anything outside your own folder, never outside `workspace/`, and never run git: the team lead commits.
+Rules for agents: edit only your own folder, never anything outside `workspace/`, never run git (the team lead commits), no secrets in code, logs or messages, stop every server you start. Report to `user` with send when your part works, saying what you checked.
 
-## 1. `site/` (owner: site-dev)
+## Fixed contracts (change only after both humans agree, then update this file)
 
-`serve.mjs` already serves `site/` on http://localhost:8080 with live reload (it polls `/__version`) and `--reset` (copies `site/original/` back). Keep that. Change:
+- **Tasks:** `tasks/<id>.md`. First line `# <Title>`, second line `> <one sentence for the task card>`, then `## Goal`, `## Steps` (numbered, each: what the senior should see on screen and what to say), `## Safety`. Ids: `pay-bill`, `look-up`, `read-letter`, `scam-check`, `video-call`.
+- **App to Enkl:** the app joins the LiveKit room with participant attribute `task` = the task id (or empty for "just help me"). Enkl reads it when the session starts.
+- **Enkl opens a website:** `POST http://localhost:8090/open` with JSON `{"url": "https://..."}`. The app server opens it in the default browser (`open` on macOS). Only `http(s)` URLs; it answers `{"ok": true}`.
+- **Look-up:** Enkl sends `POST http://localhost:3001/api/send {"to":"researcher","text":"QUESTION: ..."}` and reads the answer from `GET http://localhost:3001/api/status` (`recent`, messages from `researcher`).
+- **Task list:** `GET http://localhost:8090/tasks` returns `[{"id","title","summary"}]` read from `../tasks/*.md`.
 
-- `site/original/index.html` (and the live `site/index.html`): replace the café with a **"waiting for your sketch" screen**: big friendly text "Draw an app. Show it to Pixel.", a subtle animated pencil or dots, dark background, projector-sized. Self-contained: inline CSS, no external assets. Keep `style.css` only if needed.
-- Live reload must keep working when the builder **replaces `index.html` completely** with a self-contained app (inline `<style>` and `<script>`), including when it adds or removes `style.css` or `app.js`. Make `/__version` watch every file in `site/` except `original/` and `serve.mjs`, and handle missing files.
-- Check: run it, confirm `/` and `/__version` work, replace `index.html` with a test page, confirm the version changes, restore with `--reset`, stop the server.
+## 1. `app/` (owner: app-dev)
+
+`app/serve.mjs` already serves `index.html` and signs LiveKit tokens at `GET /token` (keys from the root `.env`, never sent to the browser or logged). Keep that. Build:
+
+- `GET /tasks` and `POST /open` as in the contracts. `/open` must reject anything that is not `http:` or `https:` and must use `execFile` (no shell).
+- `GET /token?task=<id>` puts the task id into the token as participant attribute `task` (JWT claim `attributes`).
+- `index.html`, designed for a 75-year-old on a laptop: warm and calm, very large text (at least 24 px body), high contrast, no jargon, no small icons without labels. Name "Enkl" with a friendly mark.
+  - Home: greeting ("Good afternoon. What would you like to do?"), the task cards from `/tasks` as big buttons, plus "Just help me".
+  - Tapping a card: connect (livekit-client from `https://esm.sh/livekit-client`), turn on microphone and camera, start screen share (the browser asks once; explain that in one big sentence before).
+  - In the call: a big status ("Enkl is listening" / "Enkl is speaking"), live captions of what Enkl says (LiveKit agent transcriptions, text stream topic `lk.transcription`), the small camera preview, and one big red **"Stop"** button that ends sharing and the call.
+- Check: server starts, `/tasks` works (use a temporary test file if `tasks/` is empty), `/open` rejects `file:///etc/passwd` and `javascript:` (do not test a real open), `/token?task=pay-bill` decodes with the attribute, page loads without console errors.
 
 ## 2. `voice/` (owner: voice-dev)
 
-Pixel exists in `voice/agent.py` and works (tested live). Change it for Napkin:
+`voice/agent.py` runs Percept-1 (`uv run python agent.py dev`). Turn it into **Enkl**:
 
-- Instructions: Pixel is a friendly, quick AI app builder. At the start it says it is an AI and asks the user to hold their sketch up to the camera. When it sees a sketch: say in one sentence what it sees, ask at most ONE clarifying question if something important is unclear, then call `build_app`. While the app is being built, chat briefly (no silence over 5 s, no rambling). For changes, call `request_change`. If asked "is it done?", call `project_status`. If the user shares their screen, Pixel can look at the built app and comment on it.
-- `build_app(spec)`: sends to harness agent **`builder`** (`POST http://localhost:3001/api/send`, `{"to": "builder", "text": "BUILD: " + spec}`). The spec must be detailed: purpose, every element seen on the sketch with its label and position, behaviour, colours if drawn. Return fast.
-- `request_change(description)`: same, but to `builder` with prefix `CHANGE: `.
-- `project_status()`: as now, but about `builder` instead of `fixer`.
-- Keep the HTTP calls in `asyncio.to_thread` (blocking calls stall the audio).
-- Rename nothing else. Keep `uv run python agent.py dev` working. Update `voice/README.md`.
-- Check: import works, tools reach the harness (send a harmless `project_status`; do NOT call `build_app` in your check, it would trigger a real build).
+- Persona: patient, warm, slow and clear, short sentences, one step at a time, praises progress, never rushes, never blames. Says once at the start that it is an AI helper. English only (a Percept-1 limit). Uses what it sees on screen and camera constantly, and says what it sees ("I can see your bank page now").
+- At start: read participant attribute `task` of the remote participant. If set, load that playbook and start it; if empty, ask what they want to do and offer the tasks.
+- Tools (keep blocking HTTP in `asyncio.to_thread`, keep every tool under 10 s; Percept-1 tool calls time out after 55 s):
+  - `list_tasks()` and `get_task(task_id)`: read `../tasks/*.md` directly from disk.
+  - `open_website(url)`: the `/open` contract.
+  - `look_up(question)`: send to `researcher`, then poll `/api/status` for up to 8 s; if no answer yet, return "still looking" and Enkl checks again with `check_answer()` a bit later while chatting.
+- Safety in the instructions (non-negotiable): never ask the senior to say or show passwords, PINs, TANs or card numbers; if one is visible, say so and tell them to cover it. The senior always presses the final "confirm/pay" button themselves after Enkl reads the amount and recipient back. Warn immediately about scam signs (urgency, remote-support numbers, gift cards, wrong web address).
+- Remove the old Napkin tools (`build_app`, `request_change`). Update `voice/README.md`.
+- Check: `uv run python -c "import agent"`, `get_task("pay-bill")` once tasks exist (use a temp file if not), `look_up` against the harness only if `researcher` exists. Start `agent.py dev` briefly, confirm "registered worker", stop it.
 
-## 3. `stage/` (owner: stage-dev)
+## 3. `tasks/` (owner: tasks-dev)
 
-The page the audience sees instead of the LiveKit playground. Read https://docs.livekit.io for the JS client (`livekit-client`) and token format.
+Write the five playbooks in the contract format, concrete and short (5 to 10 steps each). Write them for Enkl to follow while watching the screen: what the senior should see, what to say, what can go wrong.
 
-- `stage/serve.mjs` (Node, no npm dependencies) on **http://localhost:8090**, bound to `127.0.0.1`:
-  - serves `stage/index.html`;
-  - `GET /token`: returns `{url, token}` for a fresh LiveKit room (`napkin-<timestamp>`), identity `judge`. Sign the JWT (HS256) yourself with Node `crypto`, using `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` read from the repo root `.env` (`../../.env`). Grants: `roomJoin`, `room`, `canPublish`, `canSubscribe`, `canPublishData`. Never send the secret to the browser, never log it.
-  - `GET /status`: proxies `http://localhost:3001/api/status`.
-- `stage/index.html`: one screen, projector-friendly, dark, bold. Title **"Napkin"**, subtitle "Draw it. Show it. Ship it."
-  - Big main area: `<iframe src="http://localhost:8080">`, the live app.
-  - Side column: the judge's camera preview (large enough to see the sketch), a **Start** button (connects, turns on mic and camera), a **Share screen** toggle, a Pixel indicator (listening / speaking, from the remote audio level), and an activity feed polled from `/status` every 2 s ("builder is working...", builder's last message).
-  - Play Pixel's audio track. Use `livekit-client` from `https://esm.sh/livekit-client` (ES module import), no build step.
-  - Pixel (the Python worker) joins any new room automatically, so no dispatch call is needed.
-- Check: start the server, confirm `/token` returns a well-formed JWT (decode header and payload, never print the signature or the secret), `/status` works, the page loads without console errors. Stop the server afterwards.
+- `pay-bill`: hold the paper bill (Zahlschein / invoice) to the camera, read IBAN, recipient, amount, reference; open online banking (demo: http://localhost:8080/bank); enter each field; read back; senior confirms themselves; never say the TAN out loud.
+- `look-up`: understand the question, ask the researcher, read the answer slowly, offer to open the website.
+- `read-letter`: hold the letter to the camera, explain who sent it, what they want, the deadline; suggest the next step.
+- `scam-check`: look at the screen or the letter, list the warning signs found, say clearly if it is a scam and what to do (close, don't call, ask family).
+- `video-call`: open the video call link from the family (demo: any meeting link given), help with camera and microphone permissions.
+- Check: every file follows the contract exactly (title line, summary line, three sections).
 
-## Team rules
+## 4. `site/` (owner: demo-dev)
 
-- Work only in your folder. Report to `user` with your send command when your part works, saying what you checked.
-- Ask `user` if you are blocked. Parts are independent: do not wait on each other.
-- No new paid services, no secrets in code, logs or messages.
+Replace the café with fictional demo websites, served by the existing `site/serve.mjs` on :8080 (keep live reload and `--reset`; put the originals in `site/original/`):
+
+- `/bank` (`site/bank/index.html`): **"Sonnenbank" online banking**, clearly fictional, with a visible "DEMO" ribbon. Account overview, then "New transfer" with recipient, IBAN, amount, reference, a "Check" step, then a fake TAN field and "Confirm". Validates the IBAN checksum and shows a friendly error. Nothing is sent anywhere; all in the page.
+- `/scam` (`site/scam/index.html`): a typical fake "Your computer is infected, call support now" alert page, red, urgent, with a fake support number (use 0000 000 000). Clearly a demo in the page source, convincing on screen.
+- `/bill.html`: a printable paper bill from a fictional "Stadtwerke Demo" energy company with IBAN, amount and reference, for printing or showing on a phone.
+- Check: run serve.mjs, all three pages load, the IBAN validation catches a wrong digit, `--reset` works, stop the server.
+
+## For the second human
+
+Pull, read this file and `AGENTS.md`, then pick up, in this order:
+1. Print `http://localhost:8080/bill.html` (or show it on a phone) as the demo prop once demo-dev is done.
+2. Own the **pitch video (max 2 min)** and the **submission** at https://cursoraustria.com/submit (needs the GitHub repo to be public).
+3. Test Enkl like a real grandparent would, and write what breaks into `workspace/TESTING.md`.
+
+Updates from the team lead arrive in Discord. Post your own with `./notify.sh "text"` from the repo root (needs `DISCORD_WEBHOOK_URL` in the root `.env`, shared outside git).

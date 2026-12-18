@@ -15,17 +15,15 @@ load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 API = "http://localhost:3001"
 TIMEOUT_S = 5
 
-INSTRUCTIONS = """You are Pixel, an AI that helps a client change their website.
-You can see their shared screen. Speak English only. Keep replies short and friendly.
+INSTRUCTIONS = """You are Pixel, an AI that helps people in Austria deal with official paperwork.
+Speak English only, short and warm. You can see the user's camera and, if shared, their screen. Use that constantly.
 
-When the client asks for a change:
-1. Describe exactly what you see: the element, its text, and where it is on the page.
-2. Call request_change with a precise description of that change.
-3. Tell the client you are on it. Do not wait for the edit to finish.
-
-If they ask whether the change is done, call project_status.
-If you need to see the page and nothing is shared, ask them to share their screen.
-Never invent page content you cannot see."""
+Letters on camera: read the German letter yourself. Say in two sentences who sent it, what they want, and the deadline with the actual date. Point out anything important the user did not ask about (fees, penalties, missing signature, deadlines).
+Pointing: if the user points a finger at a line, explain exactly that line, quoting the German words.
+Several documents: remember each one and connect them ("this payslip shows the income the tax office asks about").
+Screen: if they share an online form, guide them step by step: say which field or button, where on screen and what to enter. Watch what they type and correct mistakes right away.
+Be honest when you cannot read something: ask them to hold it closer or steadier.
+You are not a lawyer; say so once when giving advice that matters."""
 
 
 def _http(method: str, path: str, payload: dict | None = None) -> str:
@@ -42,39 +40,57 @@ def _http(method: str, path: str, payload: dict | None = None) -> str:
 
 def summarize_status(data: dict) -> str:
     agents = {a.get("name"): a for a in data.get("agents") or [] if isinstance(a, dict)}
-    fixer = agents.get("fixer") or {}
-    status = str(fixer.get("status") or "unknown")
-    queued = int(fixer.get("queued") or 0)
+    builder = agents.get("builder") or {}
+    status = str(builder.get("status") or "unknown")
+    queued = int(builder.get("queued") or 0)
     if status == "busy" or queued:
-        return "fixer is working on it."
+        return "builder is working on it."
     recent = data.get("recent") or []
     for msg in reversed(recent):
-        if isinstance(msg, dict) and msg.get("from") == "fixer" and msg.get("text"):
+        if isinstance(msg, dict) and msg.get("from") == "builder" and msg.get("text"):
             text = " ".join(str(msg["text"]).split())
             if len(text) > 180:
                 text = text[:177] + "..."
-            return f"fixer says: {text}"
-    return f"fixer is {status}."
+            return f"builder says: {text}"
+    return f"builder is {status}."
+
+
+async def _send_builder(text: str) -> None:
+    # in a thread, so the blocking HTTP call never stalls Pixel's audio
+    await asyncio.to_thread(_http, "POST", "/api/send", {"to": "builder", "text": text})
+
+
+@function_tool
+async def build_app(spec: str) -> str:
+    """Send a detailed app spec to the builder agent.
+
+    Args:
+        spec: purpose, every sketched element with its label and position, behaviour, colours if drawn
+    """
+    try:
+        await _send_builder("BUILD: " + spec)
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        return f"Could not reach the builder: {e}"
+    return "Build request sent to builder."
 
 
 @function_tool
 async def request_change(description: str) -> str:
-    """Send a website change request to the fixer agent.
+    """Send a change request for the built app to the builder agent.
 
     Args:
-        description: exact change, including the element, its current text, and where it is
+        description: exact change, including the element, its current look, and where it is
     """
     try:
-        # in a thread, so the blocking HTTP call never stalls Pixel's audio
-        await asyncio.to_thread(_http, "POST", "/api/send", {"to": "fixer", "text": description})
+        await _send_builder("CHANGE: " + description)
     except (urllib.error.URLError, TimeoutError, OSError) as e:
-        return f"Could not reach the fixer: {e}"
-    return "Change request sent to fixer."
+        return f"Could not reach the builder: {e}"
+    return "Change request sent to builder."
 
 
 @function_tool
 async def project_status() -> str:
-    """Check whether the fixer is working and what it last reported."""
+    """Check whether the builder is working and what it last reported."""
     try:
         data = json.loads(await asyncio.to_thread(_http, "GET", "/api/status"))
     except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as e:
@@ -93,22 +109,18 @@ async def entrypoint(ctx: JobContext):
     session = AgentSession(
         llm=mazed.realtime.RealtimeModel(
             voice="sophie",
-            keyterms=[
-                "Pixel",
-                "Café Sonnenschein",
-                "Neubau",
-                "Melange",
-                "Einspänner",
-                "Kaiserschmarrn",
-            ],
+            keyterms=["Pixel", "Finanzamt", "Magistrat", "Meldezettel", "FinanzOnline", "ID Austria"],
         )
     )
     await session.start(
-        agent=Agent(instructions=INSTRUCTIONS, tools=[request_change, project_status]),
+        agent=Agent(
+            instructions=INSTRUCTIONS,
+            tools=[],
+        ),
         room=ctx.room,
     )
     await session.generate_reply(
-        instructions="Greet the client as Pixel. Say you are an AI. Ask them to share their website screen and tell you what to change."
+        instructions="Greet the user as Pixel. Say you are an AI. Ask them to hold an official letter up to the camera."
     )
 
 

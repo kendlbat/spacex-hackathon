@@ -1,6 +1,6 @@
 # Pixel (voice/)
 
-Percept-1 voice and vision agent. Pixel joins a LiveKit room, sees the shared screen, and sends website changes to `fixer`.
+Percept-1 voice and vision agent for Napkin. Pixel joins a LiveKit room, sees the camera (and screen share), and sends app specs and changes to `builder`.
 
 ## Run
 
@@ -14,12 +14,13 @@ uv run python agent.py dev
 
 Leave that process running.
 
-## Join from the Agents Playground
+## Join
+
+Use the Napkin stage page at http://localhost:8090 (Start turns on mic and camera), or:
 
 1. Open https://agents-playground.livekit.io
 2. Sign in with the same LiveKit Cloud project as `LIVEKIT_URL`, or connect with that project URL and a room token.
-3. Click Connect and allow the microphone.
-4. Share the Café Sonnenschein tab (`http://localhost:8080`) with the screen-share button.
-5. Talk to Pixel. Example: "Make this headline bigger."
+3. Click Connect, allow the microphone and camera.
+4. Hold a sketch up to the camera and explain it. Example: "This is a tip calculator."
 
-Pixel is an unnamed worker, so it auto-joins the playground room. Console mode (`python agent.py console`) is not supported.
+Pixel is an unnamed worker, so it auto-joins any new room. Console mode (`python agent.py console`) is not supported.

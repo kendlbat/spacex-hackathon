@@ -31,6 +31,19 @@ Secrets for the tracks live in the root `.env` (git-ignored; template in `.env.e
 - **Data (any track):** Apify ($50, code `CURSORVIENNA2026`, redeem by 19 Dec) and Olostep (50k credits, promo `GRKOLO50K`). Put the tokens in `APIFY_TOKEN` and `OLOSTEP_API_KEY`.
 - **Grok:** the harness uses the Grok Build CLI (`grok`), which runs on the Grok account's included credits. No xAI API key is needed.
 
+## What we are building: Enkl
+
+**Enkl** is the patient grandchild that is always there: it sees an older person's screen and camera and talks them through everyday digital tasks (pay a bill, look something up, read a letter, spot a scam, video call the family). Mazed Percept-1 sees and talks; Grok agents do background work. **The full plan, owners, contracts and demo script are in `workspace/BRIEF.md`. Read it first.**
+
+Run it (each in its own terminal):
+
+```bash
+cd grok-orchestrator && PORT=3001 npm start          # agent harness (researcher)
+cd workspace/site && node serve.mjs                   # demo bank and scam page, :8080
+cd workspace/app && node serve.mjs                    # Enkl app, :8090
+cd workspace/voice && uv run python agent.py dev      # Enkl voice agent (Percept-1)
+```
+
 ## What this repo is
 
 A multi-agent harness for Grok: a web UI where you create several agents, message them, and watch them talk to each other. Each agent is a Grok Build CLI session (`grok`), so it runs on the Grok account's included credits.
@@ -111,7 +124,8 @@ Each top-level agent can have at most 5 helpers (`cfg.maxHelpers`).
 - **Agents commit, humans push.** An agent may `git add <its own folder>` and commit. It never uses `git add .`, `git push`, `git pull`, rebases or force-pushes.
 - **Humans sync with `git pull --rebase && git push`**, small and every 20 to 30 minutes.
 - **One agent per checkout.** Parallel agents on one laptop each get their own worktree (`grok -w=<name>`).
-- **The Pixel ↔ fixer contract is fixed:** `POST /api/send {"to":"fixer","text":...}` and `GET /api/status` on the harness. Agree out loud before changing it, then update `BRIEF.md`.
+- **The contracts in `workspace/BRIEF.md` are fixed** (task files, `/open`, `/tasks`, the `task` attribute, `researcher` look-ups). Agree out loud before changing one, then update `BRIEF.md`.
+- **Team updates go to Discord** with `./notify.sh "text"` (webhook in the root `.env`). Post when a part works, when something breaks, and before you change a contract.
 - **Secrets travel outside git** (Signal or AirDrop). Both laptops use the same `MAZED_API_KEY` and LiveKit project.
 - **Submission (blast 12:17):** https://cursoraustria.com/submit, one per team, by 18:00. Needs a **public** GitHub repo, plus a pitch video (2 min max) or a live demo.
   - Scoring: agent capability 30%, usefulness & impact 25%, use of Grok Build 15%, creativity 15%, demo & pitch 15%.

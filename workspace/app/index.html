@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Napkin</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #0b0d12; color: #f4f1ea; font-family: ui-sans-serif, system-ui, sans-serif; }
+    body { display: flex; flex-direction: column; }
+    header { padding: 18px 24px 10px; }
+    h1 { margin: 0; font-size: 48px; letter-spacing: -0.04em; }
+    .sub { margin: 4px 0 0; font-size: 22px; opacity: 0.72; }
+    main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 380px; gap: 16px; padding: 8px 20px 20px; }
+    iframe { width: 100%; height: 100%; border: 0; border-radius: 16px; background: #11151d; }
+    aside { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+    video { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #000; border-radius: 14px; }
+    .row { display: flex; gap: 8px; }
+    button { flex: 1; font: inherit; font-size: 20px; font-weight: 700; padding: 14px 12px; border: 0; border-radius: 12px; cursor: pointer; }
+    #start { background: #f4f1ea; color: #0b0d12; }
+    #share { background: #232a38; color: #f4f1ea; }
+    button:disabled { opacity: 0.55; cursor: default; }
+    #pixel { font-size: 22px; font-weight: 700; padding: 10px 12px; border-radius: 12px; background: #151922; }
+    #pixel.speaking { background: #1f6b3a; }
+    #pixel.listening { background: #1d3a6b; }
+    #feed { flex: 1; min-height: 0; overflow: auto; background: #151922; border-radius: 12px; padding: 12px 14px; font-size: 16px; line-height: 1.4; white-space: pre-wrap; }
+    #audio { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Napkin</h1>
+    <p class="sub">Draw it. Show it. Ship it.</p>
+  </header>
+  <main>
+    <iframe src="http://localhost:8080" title="Live app"></iframe>
+    <aside>
+      <video id="cam" autoplay playsinline muted></video>
+      <div class="row">
+        <button id="start" type="button">Start</button>
+        <button id="share" type="button" disabled>Share screen</button>
+      </div>
+      <div id="pixel">Pixel: idle</div>
+      <div id="feed">Waiting for builder…</div>
+    </aside>
+  </main>
+  <div id="audio"></div>
+  <script type="module">
+    import { Room, RoomEvent, Track } from "https://esm.sh/livekit-client";
+
+    const cam = document.getElementById("cam");
+    const startBtn = document.getElementById("start");
+    const shareBtn = document.getElementById("share");
+    const pixelEl = document.getElementById("pixel");
+    const feedEl = document.getElementById("feed");
+    const audioBox = document.getElementById("audio");
+
+    let room = null;
+    let sharing = false;
+
+    function setPixel(state) {
+      pixelEl.className = state;
+      pixelEl.textContent = state === "idle" ? "Pixel: idle" : `Pixel: ${state}`;
+    }
+
+    function attachCamera() {
+      const pub = room?.localParticipant.getTrackPublication(Track.Source.Camera);
+      pub?.track?.attach(cam);
+    }
+
+    function remoteLevel() {
+      let max = 0;
+      room?.remoteParticipants.forEach((p) => { max = Math.max(max, p.audioLevel || 0); });
+      return max;
+    }
+
+    startBtn.addEventListener("click", async () => {
+      startBtn.disabled = true;
+      try {
+        const { url, token } = await fetch("/token").then((r) => {
+          if (!r.ok) throw new Error("token failed");
+          return r.json();
+        });
+        room = new Room();
+        room.on(RoomEvent.TrackSubscribed, (track) => {
+          if (track.kind === Track.Kind.Audio) audioBox.appendChild(track.attach());
+        });
+        room.on(RoomEvent.TrackUnsubscribed, (track) => {
+          track.detach().forEach((el) => el.remove());
+        });
+        room.on(RoomEvent.Disconnected, () => {
+          shareBtn.disabled = true;
+          startBtn.disabled = false;
+          startBtn.textContent = "Start";
+          setPixel("idle");
+        });
+        await room.connect(url, token);
+        await room.localParticipant.setMicrophoneEnabled(true);
+        await room.localParticipant.setCameraEnabled(true);
+        attachCamera();
+        shareBtn.disabled = false;
+        startBtn.textContent = "Live";
+        setPixel("listening");
+      } catch (err) {
+        startBtn.disabled = false;
+        feedEl.textContent = String(err.message || err);
+      }
+    });
+
+    shareBtn.addEventListener("click", async () => {
+      if (!room) return;
+      try {
+        sharing = !sharing;
+        await room.localParticipant.setScreenShareEnabled(sharing);
+        shareBtn.textContent = sharing ? "Stop sharing" : "Share screen";
+      } catch {
+        sharing = false;
+        shareBtn.textContent = "Share screen";
+      }
+    });
+
+    setInterval(() => {
+      if (!room || room.state !== "connected") return;
+      setPixel(remoteLevel() > 0.04 ? "speaking" : "listening");
+    }, 120);
+
+    async function pollStatus() {
+      try {
+        const s = await fetch("/status").then((r) => r.json());
+        const builder = (s.agents || []).find((a) => a.name === "builder");
+        const lines = [];
+        if (builder && (builder.status === "busy" || builder.queued)) lines.push("builder is working...");
+        const last = [...(s.recent || [])].reverse().find((m) => m.from === "builder" && m.text);
+        if (last) lines.push(last.text);
+        if (!lines.length) lines.push(builder ? `builder is ${builder.status}` : "waiting for builder");
+        feedEl.textContent = lines.join("\n\n");
+      } catch {
+        feedEl.textContent = "status unavailable";
+      }
+    }
+    pollStatus();
+    setInterval(pollStatus, 2000);
+  </script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 [project]
 name = "voice"
 version = "0.1.0"
-description = "Pixel: Percept-1 voice and vision agent for Point & Fix"
+description = "Pixel: Percept-1 voice and vision agent for Napkin"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "livekit-agents~=1.8",
