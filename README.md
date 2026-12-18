@@ -1,72 +1,37 @@
 # Enkl
 
-The patient grandchild that sees your screen and talks you through everyday digital tasks.
+Enkl sees an older person's screen, talks them through one step, and works the computer with them.
 
-## The problem
+Older people get stuck once the bill only exists on a website. A wrong digit is easy to miss. A fake support page is worse when nobody from the family is in the room.
 
-Older people get stuck when banking, letters, and everyday errands move online. A wrong digit or a fake support page is easy to miss. Family is not always there, so a bill waits for the next visit, or help comes from the wrong person.
+## Demo
 
-## What Enkl does
+Open http://localhost:8090. Home has five emoji tiles, plus Just talk to Enkl: Pay a bill, Ask a question, Read a letter, Is this a scam?, Call family. One tap turns on the microphone, the camera, and screen share.
 
-The senior opens the app and presses one big button. Enkl watches the screen and the camera and talks through one step at a time, in short sentences. Five tasks, each a playbook:
-
-1. **Pay a bill.** Read a paper bill on the camera (recipient, IBAN, amount, reference), open the bank, and guide each field. The senior presses Confirm.
-2. **Look something up.** Take the question, ask a background researcher, and read the answer slowly.
-3. **Read a letter.** Explain who sent it, what they want, and any deadline.
-4. **Is this a scam?** Look at the screen or the letter, name the warning signs, and say what to do.
-5. **Video call the family.** Open the call link and help with camera and microphone.
-
-Enkl can open the right website. It does not ask for passwords, PINs, or TANs, and it does not confirm a payment. The senior does that.
+1. Pay a bill. Hold the paper bill up to the camera. Enkl reads the recipient, the IBAN, the amount, and the reference, opens the bank, and types the IBAN into the field the senior clicked. A wrong digit gets named out loud. The senior types the PIN or TAN and presses Confirm.
+2. Is this a scam? The page says the PC is infected and prints a number to call. Enkl says it is a scam and tells them not to call. Then it closes the tab.
+3. Call family. Enkl starts a Jitsi room for the family, or opens a link they already have. Tapping the tile only starts Enkl. The room opens when Enkl places the call.
+4. Ask a question. Enkl sends the question to a researcher and reads the answer back in short sentences. Read a letter is the same idea with paper: who sent it, what they want, the deadline.
 
 ## How it works
 
-Mazed Percept-1 joins a LiveKit room. It sees the screen share and the camera and talks in real time.
+Mazed Percept-1 joins a LiveKit room. It sees the camera and the screen share, and it talks.
 
-Task playbooks in `workspace/tasks` say what to watch for and what to say at each step.
+When Enkl should act, the voice agent calls the app on port 8090. That app opens the page, types, scrolls, zooms, closes a tab, or starts the video call, on the Mac.
 
-A Grok agent named `researcher` runs in the `grok-orchestrator` harness and answers look-up questions in the background.
+A look-up goes to a Grok agent named researcher, running in the background. Enkl keeps talking while it waits, then reads whatever the researcher sent back.
 
-Grok Build agents built the project in one afternoon, working in parallel, one agent per folder (`app`, `voice`, `tasks`, `site`).
-
-## Architecture
-
-```
-senior's browser
-       |
-       | mic, camera, screen share
-       v
-Enkl app :8090 ----------------------+
-       |                             |
-       | LiveKit                     | POST /open
-       v                             v
-voice agent (Percept-1)       demo sites :8080
-       |                      bank, scam page, paper bill
-       | reads playbooks
-       v
-workspace/tasks
-       |
-       | look-up
-       v
-grok-orchestrator :3001
-       |
-       v
-researcher (grok CLI)
-```
+Grok Build agents built this in parallel in one afternoon, one folder each: app, voice, tasks, site. Grok Build Hackathon Vienna, 18 December 2026. Mazed track: something that can see and talk.
 
 ## How to run
 
-Prerequisites:
-
-- Node.js 22.9 or later
-- uv and Python 3.12
-- the `grok` CLI, already logged in (`grok login`)
-- a Mazed API key and a LiveKit project
+macOS. Node.js 22.9 or later, uv, Python 3.12, the `grok` CLI (`grok login`), a Mazed API key, and a LiveKit project.
 
 ```bash
 cp .env.example .env
 ```
 
-Fill these in `.env`. Keep the file local.
+Fill in `.env` and keep it local:
 
 - `MAZED_API_KEY`
 - `LIVEKIT_URL`
@@ -75,32 +40,68 @@ Fill these in `.env`. Keep the file local.
 
 The same file also lists `APIFY_TOKEN`, `OLOSTEP_API_KEY`, `XAI_API_KEY`, `TEST_PHONE_NUMBER`, and `DISCORD_WEBHOOK_URL`. Leave them empty for this demo.
 
-Run each command in its own terminal, from the repo root:
+Four terminals, from the repo root:
 
 ```bash
-cd grok-orchestrator && PORT=3001 npm start          # agent harness (researcher)
-cd workspace/site && node serve.mjs                   # demo bank and scam page, :8080
+cd grok-orchestrator && PORT=3001 npm start          # agent harness
+cd workspace/site && node serve.mjs                   # demo pages, :8080
 cd workspace/app && node serve.mjs                    # Enkl app, :8090
-cd workspace/voice && uv run python agent.py dev      # Enkl voice agent (Percept-1)
+cd workspace/voice && uv run python agent.py dev      # Percept-1 voice agent
 ```
 
-In the harness UI at http://localhost:3001, start an agent named `researcher` before a look-up. Then open http://localhost:8090.
+At http://localhost:3001, start an agent named `researcher` before a look-up. It must send each answer to user. Technical details explain why a panel reply is ignored.
 
-Demo pages: http://localhost:8080/bank, http://localhost:8080/scam, and a printable bill at http://localhost:8080/bill.html.
+Then open http://localhost:8090.
 
-## Repo map
+Demo pages: http://localhost:8080/bank, http://localhost:8080/scam, and http://localhost:8080/bill.html.
+
+Grant Accessibility before you expect keystrokes. Steps are in Technical details.
+
+## Technical details
+
+The voice agent posts to `http://localhost:8090`. The site server on port 8080 only serves files.
+
+Opening a site works on macOS. `POST /open` runs the macOS `open` command, which loads a page such as http://localhost:8080/bank.
+
+`POST /control` runs `osascript` against System Events. Actions: `type`, `enter`, `tab`, `escape`, `backspace`, `scroll_up`, `scroll_down`, `zoom_in`, `zoom_out`, `zoom_reset`, `close_tab`, `go_back`, `reload`. Voice tools: `control_pc` and `type_text`. `type_text` types into the field the senior has clicked. A 4 to 8 digit code returns 403. That is the PIN or TAN. The senior types it and presses Confirm.
+
+`POST /meeting` opens `https://meet.jit.si/Enkl-Family-` plus 8 hex characters and returns the url. Voice tool: `start_video_call`.
+
+The process that runs `workspace/app/serve.mjs` needs Accessibility permission (System Settings, Privacy & Security, Accessibility), or the keystrokes fail. `workspace/app/make-mac-app.sh` builds `Enkl.app` so the prompt names Enkl. After that, `open workspace/app/Enkl.app` can replace the third command. Quit Enkl.app to stop that server.
+
+`look_up` posts `QUESTION: ...` to the agent named `researcher` (`POST http://localhost:3001/api/send`), then polls `GET /api/status` for up to 8 seconds. `recent` is the last five log entries with kind `msg` and `to` `user`. `look_up` keeps only those whose `from` is `researcher`.
+
+The researcher role must answer each QUESTION by sending that answer to user. A panel reply is stored as kind `say` and is ignored. Look-ups arrive as `[from user]`, so a role that only answers in the panel will not be heard.
+
+```
+senior's browser
+        | mic, camera, screen share
+        v
+Enkl app :8090 ---- LiveKit ----> voice agent (Percept-1)
+                                        | reads workspace/tasks
+                                        | POST /open
+                                        | POST /control
+                                        | POST /meeting
+                                        v
+                                  Enkl app :8090
+                                        | macOS open, or osascript
+                                        v
+                                  browser page on :8080, or Jitsi
+
+voice agent -- look_up --> grok-orchestrator :3001
+                                |
+                                v
+                          researcher
+                          sends the answer to user
+```
 
 | Path | What it is |
 | --- | --- |
-| `workspace/app` | Senior app on :8090 (task cards, call, captions) |
-| `workspace/voice` | Enkl voice agent (Percept-1 over LiveKit) |
-| `workspace/tasks` | The five task playbooks |
-| `workspace/site` | Fictional demo sites on :8080 |
-| `workspace/BRIEF.md` | Product plan, owners, and contracts |
-| `grok-orchestrator` | Agent harness; hosts `researcher` on :3001 |
+| `workspace/app` | Senior app on :8090 |
+| `workspace/voice` | Percept-1 voice agent |
+| `workspace/tasks` | The five playbooks |
+| `workspace/site` | Demo sites on :8080 |
+| `workspace/BRIEF.md` | Product plan and contracts |
+| `grok-orchestrator` | Agent harness. Hosts `researcher` on :3001 |
 | `.env.example` | Variable names to copy into `.env` |
-| `AGENTS.md` | Notes for coding agents in this repo |
-
-## Team and track
-
-Grok Build Hackathon Vienna, 18 December 2026. Mazed track: build something that can see and talk.
+| `AGENTS.md` | Notes for coding agents |
