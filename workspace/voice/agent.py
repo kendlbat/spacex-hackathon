@@ -402,7 +402,8 @@ def keep_flowing(session: AgentSession) -> None:
     session.on("conversation_item_added", on_item)
 
 
-server = AgentServer()
+# Keep 2 processes warm: a cold start costs 3.5 to 6 s per call (dev default is 0).
+server = AgentServer(num_idle_processes=2)
 
 
 def _remote_contact(participant) -> str:

@@ -24,17 +24,18 @@ app.whenReady().then(async () => {
     desktopCapturer.getSources({ types: ["screen"] }).then((src) => cb({ video: src[0] }), () => cb({}));
   });
 
-  // A slim window on the right edge that stays on top, so Enkl is always there.
+  // Home: a normal window on the right. During a call: a small bar in the
+  // bottom-right corner that stays on top and leaves the rest of the screen free.
   const area = screen.getPrimaryDisplay().workArea;
-  const width = 460;
-  const win = new BrowserWindow({
-    x: area.x + area.width - width,
-    y: area.y,
-    width,
-    height: area.height,
-    title: "Enkl",
-    alwaysOnTop: true,
-    backgroundColor: "#f4ead8",
+  const right = area.x + area.width;
+  const big = { width: 460, height: area.height, x: right - 460, y: area.y };
+  const small = { width: 380, height: 240, x: right - 380 - 16, y: area.y + area.height - 240 - 16 };
+  const win = new BrowserWindow({ ...big, title: "Enkl", backgroundColor: "#f4ead8" });
+  // The page names its mode in the title: "Enkl call" while a call runs.
+  win.webContents.on("page-title-updated", (_e, title) => {
+    const inCall = title.endsWith(" call");
+    win.setAlwaysOnTop(inCall, "floating");
+    win.setBounds(inCall ? small : big, true);
   });
   win.loadURL(ENKL);
   // Links open in the normal browser, never in this window.

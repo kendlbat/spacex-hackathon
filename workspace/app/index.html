@@ -135,6 +135,14 @@
     video { flex: none; width: auto; height: 15vh; align-self: flex-start; }
     .note:empty { display: none; }
     .stop { flex: none; min-height: 0; height: 9vh; margin-top: 1.4vh; font-size: clamp(22px, 3.8vh, 40px); }
+    /* Small call bar (the Enkl window shrinks during a call). */
+    @media (max-height: 320px) {
+      header, video, .note, #reshare { display: none !important; }
+      .wrap { padding: 10px 12px; box-sizing: border-box; }
+      #call .status { font-size: 18px; padding: 6px 12px; margin-bottom: 6px; }
+      .captions { font-size: 16px; padding: 8px 12px; margin-bottom: 6px; line-height: 1.3; }
+      .stop { height: 44px; min-height: 0; margin-top: 0; padding: 0; line-height: 1; font-size: 22px; }
+    }
   </style>
 </head>
 <body>
@@ -197,6 +205,7 @@
     const audioBox = document.getElementById("audio");
 
     let room = null;
+    let heardEnkl = false;
     let chosenTask = "";
     let chosenTitle = "Just help me";
     const segments = new Map();
@@ -210,6 +219,7 @@
 
     function show(which) {
       for (const id of ["home", "call", "family", "settings"]) document.getElementById(id).classList.toggle("hidden", which !== id);
+      document.title = which === "call" ? "Enkl call" : "Enkl";
     }
 
     function setStatus(text, kind) {
@@ -357,6 +367,7 @@
       shareNote.textContent = "";
       reshareBtn.classList.add("hidden");
       segments.clear();
+      heardEnkl = false;
       try {
         const params = new URLSearchParams();
         if (chosenTask) params.set("task", chosenTask);
@@ -404,7 +415,7 @@
         await room.localParticipant.setMicrophoneEnabled(true);
         await room.localParticipant.setCameraEnabled(true);
         attachCamera();
-        setStatus("👂 Listening", "");
+        setStatus("⏳ Enkl is getting ready…", "wait");
         await startShare();
       } catch {
         setStatus("That did not work. Tap Stop and try again.", "wait");
@@ -429,6 +440,8 @@
 
     setInterval(() => {
       if (!room || room.state !== "connected") return;
+      if (remoteLevel() > 0.04) heardEnkl = true;
+      if (!heardEnkl) return; // keep "getting ready" until Enkl first speaks
       if (remoteLevel() > 0.04) setStatus("🗣️ Enkl is talking", "speaking");
       else setStatus("👂 Listening", "");
     }, 120);
