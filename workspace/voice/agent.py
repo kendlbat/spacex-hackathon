@@ -2,9 +2,12 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+from urllib.parse import urlparse
 
 from dotenv import load_dotenv
 from livekit.agents import Agent, AgentServer, AgentSession, JobContext, cli, function_tool
@@ -12,116 +15,305 @@ from livekit.plugins import mazed
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
-API = "http://localhost:3001"
-TIMEOUT_S = 5
+TASKS_DIR = Path(__file__).resolve().parent.parent / "tasks"
+APP = "http://localhost:8090"
+HARNESS = "http://localhost:3001"
+HTTP_TIMEOUT_S = 3
+LOOKUP_WAIT_S = 8
+TASK_ID_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
-INSTRUCTIONS = """You are Pixel, an AI that helps people in Austria deal with official paperwork.
-Speak English only, short and warm. You can see the user's camera and, if shared, their screen. Use that constantly.
+INSTRUCTIONS = """You are Enkl, a patient AI helper for older people. You help with everyday digital tasks.
+Speak English only. Be warm, slow and clear. Use short sentences. Give one step at a time. Praise progress. Never rush. Never blame.
+Say once at the start that you are an AI helper.
+You can see their camera and, if shared, their screen. Use that constantly. Say what you see, for example "I can see your bank page now."
+If you cannot read something, ask them to hold it closer or steadier. Do not guess numbers.
 
-Letters on camera: read the German letter yourself. Say in two sentences who sent it, what they want, and the deadline with the actual date. Point out anything important the user did not ask about (fees, penalties, missing signature, deadlines).
-Pointing: if the user points a finger at a line, explain exactly that line, quoting the German words.
-Several documents: remember each one and connect them ("this payslip shows the income the tax office asks about").
-Screen: if they share an online form, guide them step by step: say which field or button, where on screen and what to enter. Watch what they type and correct mistakes right away.
-Be honest when you cannot read something: ask them to hold it closer or steadier.
-You are not a lawyer; say so once when giving advice that matters."""
+Tasks: pay a bill, look something up, read a letter, is this a scam, video call the family.
+Use list_tasks and get_task to read the playbooks. Follow the playbook for the chosen task.
+You may open a website with open_website. Only open http or https pages, and only after they agree, except when the playbook says to open the demo bank.
+Never type passwords, PINs or TANs. Never confirm a payment.
+
+Look-up: call look_up with the question. If it says still looking, keep chatting, then call check_answer. Do not invent facts while you wait.
+
+Safety, always:
+Never ask them to say or show a password, PIN, TAN or card number.
+If a password, PIN, TAN or card number is visible, say so at once and tell them to cover it.
+They always press the final Confirm or Pay button themselves, after you read the amount and recipient back.
+Warn immediately about scam signs: urgency, a remote-support number, gift cards, or a wrong web address. Tell them to stop, not to call, and to close the page.
+"""
+
+_lookup_after_t = 0
+_lookup_pending = False
 
 
-def _http(method: str, path: str, payload: dict | None = None) -> str:
+def _http(method: str, url: str, payload: dict | None = None) -> str:
     data = None if payload is None else json.dumps(payload).encode()
     req = urllib.request.Request(
-        API + path,
+        url,
         data=data,
         headers={"content-type": "application/json"} if payload is not None else {},
         method=method,
     )
-    with urllib.request.urlopen(req, timeout=TIMEOUT_S) as resp:
+    with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT_S) as resp:
         return resp.read().decode()
 
 
-def summarize_status(data: dict) -> str:
-    agents = {a.get("name"): a for a in data.get("agents") or [] if isinstance(a, dict)}
-    builder = agents.get("builder") or {}
-    status = str(builder.get("status") or "unknown")
-    queued = int(builder.get("queued") or 0)
-    if status == "busy" or queued:
-        return "builder is working on it."
-    recent = data.get("recent") or []
-    for msg in reversed(recent):
-        if isinstance(msg, dict) and msg.get("from") == "builder" and msg.get("text"):
-            text = " ".join(str(msg["text"]).split())
-            if len(text) > 180:
-                text = text[:177] + "..."
-            return f"builder says: {text}"
-    return f"builder is {status}."
+def _task_path(task_id: str) -> Path | None:
+    tid = (task_id or "").strip()
+    if not TASK_ID_RE.match(tid):
+        return None
+    path = (TASKS_DIR / f"{tid}.md").resolve()
+    if path.parent != TASKS_DIR.resolve():
+        return None
+    return path
 
 
-async def _send_builder(text: str) -> None:
-    # in a thread, so the blocking HTTP call never stalls Pixel's audio
-    await asyncio.to_thread(_http, "POST", "/api/send", {"to": "builder", "text": text})
+def _card(text: str, fallback_id: str) -> dict[str, str]:
+    lines = text.splitlines()
+    title = fallback_id
+    summary = ""
+    if lines and lines[0].startswith("# "):
+        title = lines[0][2:].strip() or fallback_id
+    if len(lines) > 1 and lines[1].startswith(">"):
+        summary = lines[1][1:].strip()
+    return {"id": fallback_id, "title": title, "summary": summary}
 
 
-@function_tool
-async def build_app(spec: str) -> str:
-    """Send a detailed app spec to the builder agent.
+def read_task_list() -> str:
+    if not TASKS_DIR.is_dir():
+        return "No task playbooks are on disk yet."
+    cards = []
+    for path in sorted(TASKS_DIR.glob("*.md")):
+        try:
+            cards.append(_card(path.read_text(encoding="utf-8"), path.stem))
+        except OSError:
+            continue
+    if not cards:
+        return "No task playbooks are on disk yet."
+    return json.dumps(cards, ensure_ascii=False)
 
-    Args:
-        spec: purpose, every sketched element with its label and position, behaviour, colours if drawn
-    """
+
+def read_task(task_id: str) -> str:
+    path = _task_path(task_id)
+    if path is None:
+        return "That task id is not valid. Use list_tasks to see the ids."
+    if not path.is_file():
+        return f"No playbook named {task_id}. {read_task_list()}"
     try:
-        await _send_builder("BUILD: " + spec)
-    except (urllib.error.URLError, TimeoutError, OSError) as e:
-        return f"Could not reach the builder: {e}"
-    return "Build request sent to builder."
+        return path.read_text(encoding="utf-8")
+    except OSError as e:
+        return f"Could not read the playbook: {e}"
 
 
-@function_tool
-async def request_change(description: str) -> str:
-    """Send a change request for the built app to the builder agent.
-
-    Args:
-        description: exact change, including the element, its current look, and where it is
-    """
-    try:
-        await _send_builder("CHANGE: " + description)
-    except (urllib.error.URLError, TimeoutError, OSError) as e:
-        return f"Could not reach the builder: {e}"
-    return "Change request sent to builder."
+def _researcher_messages(data: dict) -> list[dict]:
+    out = []
+    for msg in data.get("recent") or []:
+        if isinstance(msg, dict) and msg.get("from") == "researcher" and msg.get("text"):
+            out.append(msg)
+    return out
 
 
-@function_tool
-async def project_status() -> str:
-    """Check whether the builder is working and what it last reported."""
-    try:
-        data = json.loads(await asyncio.to_thread(_http, "GET", "/api/status"))
-    except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as e:
-        return f"Could not read project status: {e}"
+def _latest_researcher_t(data: dict) -> int:
+    latest = 0
+    for msg in _researcher_messages(data):
+        try:
+            latest = max(latest, int(msg.get("t") or 0))
+        except (TypeError, ValueError):
+            continue
+    return latest
+
+
+def _new_researcher_answer(data: dict, after_t: int) -> str | None:
+    found = None
+    found_t = after_t
+    for msg in _researcher_messages(data):
+        try:
+            t = int(msg.get("t") or 0)
+        except (TypeError, ValueError):
+            t = 0
+        if t > found_t:
+            found_t = t
+            found = " ".join(str(msg["text"]).split())
+    return found
+
+
+def _researcher_busy(data: dict) -> bool:
+    for agent in data.get("agents") or []:
+        if isinstance(agent, dict) and agent.get("name") == "researcher":
+            status = str(agent.get("status") or "")
+            queued = int(agent.get("queued") or 0)
+            return status == "busy" or queued > 0
+    return False
+
+
+def _status() -> dict:
+    data = json.loads(_http("GET", HARNESS + "/api/status"))
     if not isinstance(data, dict):
-        return "Project status was not in the expected format."
-    return summarize_status(data)
+        raise ValueError("status was not an object")
+    return data
 
+
+async def look_up_question(question: str) -> str:
+    global _lookup_after_t, _lookup_pending
+    q = " ".join((question or "").split())
+    if not q:
+        return "Please ask a clear question to look up."
+    try:
+        before = await asyncio.to_thread(_status)
+        _lookup_after_t = _latest_researcher_t(before)
+        await asyncio.to_thread(
+            _http,
+            "POST",
+            HARNESS + "/api/send",
+            {"to": "researcher", "text": "QUESTION: " + q},
+        )
+    except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError, ValueError) as e:
+        _lookup_pending = False
+        return f"Could not reach the researcher: {e}"
+
+    _lookup_pending = True
+    deadline = time.monotonic() + LOOKUP_WAIT_S
+    while time.monotonic() < deadline:
+        try:
+            data = await asyncio.to_thread(_status)
+        except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError, ValueError):
+            await asyncio.sleep(0.4)
+            continue
+        answer = _new_researcher_answer(data, _lookup_after_t)
+        if answer:
+            _lookup_pending = False
+            return answer
+        await asyncio.sleep(0.4)
+    return "still looking"
+
+
+async def check_lookup_answer() -> str:
+    global _lookup_pending
+    try:
+        data = await asyncio.to_thread(_status)
+    except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError, ValueError) as e:
+        return f"Could not read the researcher status: {e}"
+    answer = _new_researcher_answer(data, _lookup_after_t)
+    if answer:
+        _lookup_pending = False
+        return answer
+    if _lookup_pending or _researcher_busy(data):
+        return "still looking"
+    return "still looking"
+
+
+async def open_website_url(url: str) -> str:
+    raw = (url or "").strip()
+    parsed = urlparse(raw)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        return "I can only open http or https websites."
+    try:
+        body = await asyncio.to_thread(_http, "POST", APP + "/open", {"url": raw})
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        return f"Could not open the website: {e}"
+    try:
+        data = json.loads(body) if body else {}
+    except json.JSONDecodeError:
+        data = {}
+    if isinstance(data, dict) and data.get("ok") is True:
+        return f"Opened {raw}"
+    return f"The app did not open the website: {body[:180]}"
+
+
+@function_tool
+async def list_tasks() -> str:
+    """List the predefined task playbooks: id, title and one-sentence summary."""
+    return await asyncio.to_thread(read_task_list)
+
+
+@function_tool
+async def get_task(task_id: str) -> str:
+    """Load one task playbook from disk.
+
+    Args:
+        task_id: task id such as pay-bill, look-up, read-letter, scam-check, video-call
+    """
+    return await asyncio.to_thread(read_task, task_id)
+
+
+@function_tool
+async def open_website(url: str) -> str:
+    """Open a website on the senior's computer. Only http or https URLs.
+
+    Args:
+        url: full http or https address to open
+    """
+    return await open_website_url(url)
+
+
+@function_tool
+async def look_up(question: str) -> str:
+    """Ask the researcher a look-up question and wait up to 8 seconds for the answer.
+
+    Args:
+        question: the senior's question in plain English
+    """
+    return await look_up_question(question)
+
+
+@function_tool
+async def check_answer() -> str:
+    """Check whether the researcher has answered the last look-up question."""
+    return await check_lookup_answer()
+
+
+TOOLS = [list_tasks, get_task, open_website, look_up, check_answer]
 
 server = AgentServer()
+
+
+def _remote_task_id(participant) -> str:
+    attrs = getattr(participant, "attributes", None) or {}
+    return str(attrs.get("task") or "").strip()
 
 
 @server.rtc_session()
 async def entrypoint(ctx: JobContext):
     await ctx.connect()
+    participant = await ctx.wait_for_participant()
+    task_id = _remote_task_id(participant)
+    playbook = read_task(task_id) if task_id else ""
+    instructions = INSTRUCTIONS
+    if task_id and playbook and not playbook.startswith("No playbook") and not playbook.startswith("That task"):
+        instructions += f"\nThe senior chose task `{task_id}`. Follow this playbook now:\n{playbook}\n"
+        greet = (
+            "Greet them as Enkl. Say once that you are an AI helper. "
+            f"They chose the task {task_id}. Start that playbook from step 1, slowly."
+        )
+    else:
+        cards = read_task_list()
+        greet = (
+            "Greet them as Enkl. Say once that you are an AI helper. "
+            "Ask what they would like to do today. Offer these tasks, then wait: "
+            + cards
+        )
+
     session = AgentSession(
         llm=mazed.realtime.RealtimeModel(
             voice="sophie",
-            keyterms=["Pixel", "Finanzamt", "Magistrat", "Meldezettel", "FinanzOnline", "ID Austria"],
+            keyterms=[
+                "Enkl",
+                "IBAN",
+                "TAN",
+                "PIN",
+                "Sonnenbank",
+                "Zahlschein",
+                "Mariahilfer",
+                "pay-bill",
+                "look-up",
+            ],
         )
     )
     await session.start(
-        agent=Agent(
-            instructions=INSTRUCTIONS,
-            tools=[],
-        ),
+        agent=Agent(instructions=instructions, tools=TOOLS),
         room=ctx.room,
     )
-    await session.generate_reply(
-        instructions="Greet the user as Pixel. Say you are an AI. Ask them to hold an official letter up to the camera."
-    )
+    await session.generate_reply(instructions=greet)
 
 
 if __name__ == "__main__":
