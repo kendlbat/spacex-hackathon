@@ -34,19 +34,21 @@ Scoring: agent capability 30%, usefulness & impact 25%, use of Grok Build 15%, c
 
 ## Built with Grok Build
 
-**How did you use Grok Build?** The whole project was built by Grok Build agents working in parallel, in our own multi-agent harness:
-- One human acted as team lead and wrote a brief with owners and fixed contracts.
-- Four Grok Build agents each owned one folder: app, voice agent, task playbooks, demo sites. They built their parts in parallel and reported back.
-- At runtime a Grok agent (`researcher`) is part of the product.
+**How did you use Grok Build?** Grok Build agents built the product in parallel, in our own multi-agent harness:
+- One human acted as team lead and wrote `workspace/BRIEF.md`: one owner per folder, and fixed contracts for tasks, `/open`, `/tasks`, the LiveKit `task` attribute, and researcher look-ups.
+- Four Grok Build agents each owned one folder and worked in parallel: `app-dev` (`workspace/app`, the senior app on port 8090), `voice-dev` (`workspace/voice`, the Percept-1 agent), `tasks-dev` (`workspace/tasks`, the five playbooks), `demo-dev` (`workspace/site`, the demo bank, scam page and paper bill on port 8080).
+- `grok-orchestrator/` runs each agent as a headless `grok` turn: `grok -p` with `--output-format json` and `--rules`, `--session-id` on the first turn and `--resume` after that. Agents message each other only through `agentctl.mjs` (`send`, `list`, `start`), which POSTs to `/api/agentctl` with that agent's token.
+- The `researcher` agent is part of the live demo. Enkl sends `QUESTION: ...` to it (`POST http://localhost:3001/api/send`) and reads the reply from `GET /api/status`.
+- The second laptop delegated the README, the pitch script and the demo props to headless `grok -p` runs. A human reviews that output before committing.
 
 **What worked well:**
 - Headless `grok -p` turns made it easy to run several agents at once.
 - Clear folder ownership and contracts meant agents didn't overwrite each other.
-- Fast iteration: <fill in: e.g. we pivoted twice and rebuilt in under an hour>.
+- Fast iteration: two pivots, then the Enkl rebuild, all between 12:18 and 13:02 CET. Point & Fix landed at 12:18 (café demo site, commit message: site-dev) and 12:22 (Pixel voice agent, commit message: voice-dev). The brief switched to Napkin at 12:39. Enkl (brief, app, voice persona) was committed at 12:56, the Enkl voice agent at 12:59 (voice-dev), and the app, five playbooks, demo bank, scam page and paper bill at 13:02.
 
-**What was hard:** <fill in honestly: e.g. live voice + screen share latency, Percept-1 is English-only, coordinating agents across two laptops>.
+**What was hard:** Percept-1 is English-only, so Enkl and the demo stay in English. Two laptops shared one repo and one LiveKit project: a merge left conflict markers in `.env.example` (fixed at 12:34 CET), the harness was git-ignored until 13:02 so the other laptop could not run it, and only one `agent.py dev` worker can be registered or calls land on a random laptop. Headless agents need `--permission-mode auto`. Any other mode ends the turn on the first command nobody can approve. <fill in: measured live voice and screen-share latency, after a timed demo run>
 
-**Share of code written by Grok Build:** <fill in, e.g. "nearly all; humans wrote the brief and reviewed">.
+**Share of code written by Grok Build:** <fill in: a counted percentage. The repo has no line-count split.> Commit messages credit the voice-dev Grok agent for `workspace/voice` (12:22 and 12:59 CET) and the site-dev Grok agent for the first demo site (12:18 CET). `workspace/BRIEF.md` assigns `workspace/app`, `workspace/tasks` and `workspace/site` to app-dev, tasks-dev and demo-dev. Those Enkl files are in the 13:02 CET snapshot. Humans wrote the brief, `AGENTS.md`, `RESEARCH.md` and this draft.
 
 ## Pitch (max 2:00)
 
