@@ -167,7 +167,15 @@ const fail = (status, message) => Object.assign(new Error(message), { status });
 const asStr = (t) => '"' + String(t).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"';
 
 // Runs one AppleScript inside Enkl.app and returns its result text.
-async function runInEnkl(script) {
+// Strictly one at a time: Enkl often asks for several actions at once.
+let chain = Promise.resolve();
+function runInEnkl(script) {
+  const next = chain.then(() => runNow(script));
+  chain = next.catch(() => {});
+  return next;
+}
+
+async function runNow(script) {
   if (!QUEUE) throw fail(503, "start Enkl.app to control the PC");
   const result = path.join(QUEUE, "result");
   fs.rmSync(result, { force: true });
@@ -233,6 +241,23 @@ async function click(text) {
   const res = await runInEnkl(`tell application "Google Chrome" to execute active tab of front window javascript ${asStr(js)}`);
   if (res === "not found") throw fail(404, `no button or field called "${t}" on the page`);
   return res;
+}
+
+// Whole actions (a fill is click + type + Enter) also run one after another.
+let uiChain = Promise.resolve();
+function serial(fn) {
+  const next = uiChain.then(fn);
+  uiChain = next.catch(() => {});
+  return next;
+}
+
+// Click a field, type into it, optionally press Enter: in this order.
+async function fill(field, text, enter) {
+  const clicked = await click(field);
+  await new Promise((r) => setTimeout(r, 300));
+  await control("type", text);
+  if (enter) await control("enter");
+  return clicked;
 }
 
 // Family list for invites: family.json next to this file (not in git), e.g.
@@ -308,7 +333,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "POST" && url.pathname === "/control") {
     try {
       const body = JSON.parse((await readBody(req)) || "{}");
-      await control(String(body.action || ""), body.text);
+      await serial(() => control(String(body.action || ""), body.text));
       json(res, 200, { ok: true });
     } catch (e) {
       json(res, e.status || 500, { error: e.status ? e.message : "control failed" });
@@ -319,9 +344,19 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "POST" && url.pathname === "/click") {
     try {
       const body = JSON.parse((await readBody(req)) || "{}");
-      json(res, 200, { ok: true, result: await click(body.text) });
+      json(res, 200, { ok: true, result: await serial(() => click(body.text)) });
     } catch (e) {
       json(res, e.status || 500, { error: e.status ? e.message : "click failed" });
+    }
+    return;
+  }
+
+  if (req.method === "POST" && url.pathname === "/fill") {
+    try {
+      const body = JSON.parse((await readBody(req)) || "{}");
+      json(res, 200, { ok: true, result: await serial(() => fill(body.field, body.text, body.enter === true)) });
+    } catch (e) {
+      json(res, e.status || 500, { error: e.status ? e.message : "fill failed" });
     }
     return;
   }
@@ -329,7 +364,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "POST" && url.pathname === "/invite") {
     try {
       const body = JSON.parse((await readBody(req)) || "{}");
-      json(res, 200, { ok: true, invited: await invite(body.names, body.url || lastMeeting) });
+      json(res, 200, { ok: true, invited: await serial(() => invite(body.names, body.url || lastMeeting)) });
     } catch (e) {
       json(res, e.status || 500, { error: e.status ? e.message : "invite failed" });
     }

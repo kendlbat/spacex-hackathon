@@ -18,7 +18,7 @@ load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 TASKS_DIR = Path(__file__).resolve().parent.parent / "tasks"
 APP = "http://localhost:8090"
 HARNESS = "http://localhost:3001"
-HTTP_TIMEOUT_S = 3
+HTTP_TIMEOUT_S = 20  # real clicks and typing are queued and take a few seconds
 LOOKUP_WAIT_S = 8
 TASK_ID_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
@@ -34,9 +34,11 @@ You CAN control their computer. Never say you cannot. Say what you will do, then
 - open_website: open any http or https page (after they agree, or when the playbook says so).
 - control_pc: press enter, tab, escape or backspace, scroll up or down, zoom in or out (great when text is small), close a tab, go back, reload.
 - type_text: type into the field they clicked. Ask them to click the field first and check on screen that it was typed.
+- fill_field: click a field by its visible name or placeholder, type text into it, and press Enter if asked. Use this for search boxes and forms, e.g. fill_field("Search contacts", "Max Sitter", press_enter=True).
 - click: click a button, link or field in Chrome by its visible text, e.g. "Join meeting" or "New transfer". Use the exact words you see on screen. To type into a field, click it first, then type_text.
 - start_video_call: create and open a new family video call, then click "Join meeting" for them.
 - invite_family: send the call link by message to the family members they name (or "everyone"). list_family shows who is on the list.
+Call ONE action tool at a time and wait for its result before the next one; actions happen in order on a real screen. After an action, look at the screen before deciding the next step.
 Do things for them when they ask. Only the final Confirm or Pay button of a payment is pressed by the senior.
 
 Do it THEIR way. When they name a person, an app or a website (for example "call Max Sitter from my Google contacts", "use WhatsApp", "open my Gmail"), do the task in that app on their screen, step by step, like a person would: open the site (contacts.google.com, meet.google.com, web.whatsapp.com, mail.google.com), click the search field, type the name, click the result, click the call or video button. Say each step out loud and look at the screen after each one.
@@ -304,6 +306,19 @@ async def click(text: str) -> str:
 
 
 @function_tool
+async def fill_field(field: str, text: str, press_enter: bool = False) -> str:
+    """Click a field in the Chrome page, type text into it, and optionally press Enter.
+
+    Args:
+        field: the field's visible label or placeholder, e.g. "Search contacts" or "IBAN"
+        text: what to type (never passwords, PINs or TANs)
+        press_enter: press Enter afterwards, e.g. to search
+    """
+    data = await _post_app("/fill", {"field": field, "text": text, "enter": press_enter})
+    return "Done. Check on screen." if data.get("ok") else f"That did not work: {data.get('error')}"
+
+
+@function_tool
 async def list_family() -> str:
     """List the names of the family members Enkl can invite."""
     try:
@@ -348,7 +363,7 @@ async def check_answer() -> str:
     return await check_lookup_answer()
 
 
-TOOLS = [list_tasks, get_task, open_website, control_pc, type_text, click, start_video_call, list_family, invite_family, look_up, check_answer]
+TOOLS = [list_tasks, get_task, open_website, control_pc, type_text, fill_field, click, start_video_call, list_family, invite_family, look_up, check_answer]
 
 server = AgentServer()
 
