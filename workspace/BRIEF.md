@@ -30,6 +30,7 @@ Why Grok: the `researcher` Grok agent answers "look something up" questions in t
 | `voice/` | `voice-dev` | Enkl, the Percept-1 agent (Python, LiveKit) |
 | `tasks/` | `tasks-dev` | The predefined task playbooks (Markdown) |
 | `site/` | `demo-dev` | Fictional demo websites for the live demo on :8080 (bank, scam page) |
+| `props/` | Max | Demo props: paper letter, scam text message for the phone (`sms-scam.png`) |
 
 Runtime Grok agent in the harness (http://localhost:3001): **`researcher`**, answers look-up questions.
 
@@ -37,7 +38,7 @@ Rules for agents: edit only your own folder, never anything outside `workspace/`
 
 ## Fixed contracts (change only after both humans agree, then update this file)
 
-- **Tasks:** `tasks/<id>.md`. First line `# <Title>`, second line `> <one sentence for the task card>`, then `## Goal`, `## Steps` (numbered, each: what the senior should see on screen and what to say), `## Safety`. Ids: `pay-bill`, `look-up`, `read-letter`, `scam-check`, `video-call`.
+- **Tasks:** `tasks/<id>.md`. First line `# <Title>`, second line `> <one sentence for the task card>`, then `## Goal`, `## Steps` (numbered, each: what the senior should see on screen and what to say), `## Safety`. Ids: `pay-bill`, `look-up`, `read-letter`, `scam-check`, `video-call`, `phone-text-size` (phone tasks: ids start with `phone-`; the voice agent gives them no computer tools).
 - **App to Enkl:** the app joins the LiveKit room with participant attribute `task` = the task id (or empty for "just help me"). Enkl reads it when the session starts.
 - **Enkl opens a website:** `POST http://localhost:8090/open` with JSON `{"url": "https://..."}`. The app server opens it in the default browser (`open` on macOS). Only `http(s)` URLs; it answers `{"ok": true}`.
 - **Enkl controls the PC:** `POST http://localhost:8090/control` with `{"action": "enter|tab|escape|backspace|scroll_down|scroll_up|zoom_in|zoom_out|zoom_reset|close_tab|go_back|reload"}` or `{"action": "type", "text": "..."}` (4 to 8 digit codes are refused: PINs and TANs are typed by the senior). macOS: Enkl.app presses the keys itself (the server queues them in ~/Library/Application Support/Enkl), so allow "Enkl" in Accessibility. `POST /meeting` creates and opens a new Jitsi family call and returns its `url`. All POSTs need `content-type: application/json` and Host `localhost:8090`.

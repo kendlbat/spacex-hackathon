@@ -37,6 +37,7 @@ You do things on their computer only through these fixed flows. Never describe c
 - control_pc(action): zoom in or out when text is small, scroll up or down, go back, close a tab.
 Do not ask permission for a flow they asked for; start it straight away. Never say you will do something and then wait.
 Never type passwords, PINs or TANs. Never confirm a payment.
+Phones: if they ask about their phone (their smartphone, a text message, WhatsApp on the phone, phone settings), never start a flow and never use open_website or control_pc: those act on the computer, and close a tab could end this call. They tap the phone themselves: ask them to hold it up to the camera and guide one tap at a time.
 
 Look-up: call look_up with the question. If it says still looking, keep chatting, then call check_answer. Do not invent facts while you wait.
 
@@ -321,6 +322,12 @@ async def pay_bill(recipient: str, iban: str, amount: str, reference: str = "") 
 
 
 TOOLS = [list_tasks, get_task, call_contact, pay_bill, open_website, control_pc, look_up, check_answer]
+PC_TOOLS = {call_contact, pay_bill, open_website, control_pc}
+
+
+def tools_for(task_id: str) -> list:
+    """Phone tasks (id starts with phone-) get no computer tools: the senior taps the phone."""
+    return [t for t in TOOLS if t not in PC_TOOLS] if task_id.startswith("phone-") else TOOLS
 
 # Enkl sometimes announces a step ("I'll open your contacts") and then waits.
 # If it goes quiet after such a line without acting, nudge it to carry on.
@@ -415,11 +422,14 @@ async def entrypoint(ctx: JobContext):
                 "Mariahilfer",
                 "pay-bill",
                 "look-up",
+                "WhatsApp",
+                "Bluetooth",
+                "Wi-Fi",
             ],
         )
     )
     await session.start(
-        agent=Agent(instructions=instructions, tools=TOOLS),
+        agent=Agent(instructions=instructions, tools=tools_for(task_id)),
         room=ctx.room,
     )
     keep_flowing(session)
