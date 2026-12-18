@@ -19,7 +19,7 @@ async function api(path, init = {}) {
 const channel = process.env.DISCORD_CHANNEL_ID || (HOOK && (await (await fetch(HOOK)).json()).channel_id);
 if (!channel) { console.error('set DISCORD_CHANNEL_ID or DISCORD_WEBHOOK_URL in .env'); process.exit(2); }
 
-const line = (m) => `[${m.timestamp.slice(11, 16)}] ${m.author.global_name || m.author.username}: ${m.content || '(no text)'}${m.attachments?.length ? ` [${m.attachments.length} attachment(s)]` : ''}`;
+const line = (m) => `[${new Date(m.timestamp).toTimeString().slice(0, 5)}] ${m.author.global_name || m.author.username}: ${m.content || '(no text)'}${m.attachments?.length ? ` [${m.attachments.length} attachment(s)]` : ''}`;
 const [cmd, ...rest] = process.argv.slice(2);
 
 if (cmd === 'read') {
