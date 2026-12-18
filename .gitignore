@@ -3,3 +3,4 @@ brainrot.mjs
 .env
 .venv/
 __pycache__/
+.env.local
