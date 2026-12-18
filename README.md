@@ -1,3 +1,5 @@
+<p align="center"><img src="workspace/brand/logo.png" alt="Enkl" width="360"></p>
+
 # Enkl
 
 Enkl sees an older person's screen, talks them through one step, and works the computer with them.
