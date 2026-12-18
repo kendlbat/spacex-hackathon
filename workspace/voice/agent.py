@@ -435,7 +435,7 @@ async def entrypoint(ctx: JobContext):
     instructions = INSTRUCTIONS
     family = await asyncio.to_thread(_family_names)
     if family:
-        instructions += "\nTheir family, as named in Google Contacts: " + ", ".join(family) + ". Use these exact names with call_contact.\n"
+        instructions += "\nTheir family, as named in Google Contacts: " + ", ".join(family) + ". Use these exact names with offer_call.\n"
     home = await asyncio.to_thread(_home_station)
     if home:
         instructions += f"\nTheir home station is {home}.\n"
@@ -494,7 +494,15 @@ async def entrypoint(ctx: JobContext):
         await session.generate_reply(
             instructions=f"Say only this, warmly: 'Hello, I am Enkl, your AI helper. I am calling {contact} for you now.'"
         )
-        data = await _post_app("/flow/call", {"name": contact}, timeout=50)
+        try:
+            data = json.loads(await asyncio.to_thread(_http, "POST", APP + "/flow/call", {"name": contact}, 50))
+        except urllib.error.HTTPError as e:
+            try:
+                data = json.loads(e.read().decode() or "{}")
+            except ValueError:
+                data = {"error": f"HTTP {e.code}"}
+        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as e:
+            data = {"error": str(e)}
         if data.get("ok"):
             await session.generate_reply(
                 instructions="Say only this: 'Google Meet is opening. If it asks for your camera and microphone, click Allow. Enjoy your call. Goodbye!'"
@@ -504,7 +512,7 @@ async def entrypoint(ctx: JobContext):
             return
         greet = (
             f"Tell them calmly that the call to {contact} did not start ({data.get('error')}). "
-            "Ask them to check the name, or to say who to call, then use call_contact."
+            "Ask them to check the name, or to say who to call, then use offer_call."
         )
 
     await session.generate_reply(instructions=greet)
