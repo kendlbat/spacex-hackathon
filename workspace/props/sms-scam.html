@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<!-- DEMO PROP for the Enkl demo. Fictional scam text message. The number +43 000 000 0000 does not exist. No scripts, no external requests. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Messages (DEMO)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: #fff; color: #111; font-family: -apple-system, "Helvetica Neue", "Noto Sans", Arial, sans-serif; }
+  body { max-width: 430px; margin: 0 auto; display: flex; flex-direction: column; min-height: 100vh; }
+  .status { display: flex; justify-content: space-between; padding: 14px 26px 6px; font-size: 17px; font-weight: 600; }
+  .head { text-align: center; padding: 10px 0 14px; border-bottom: 1px solid #ddd; background: #f7f7f7; }
+  .back { position: absolute; left: 14px; margin-top: 18px; color: #0a7aff; font-size: 30px; line-height: 1; }
+  .avatar { width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(#7d828c, #5f646d); color: #fff; font-size: 32px; line-height: 64px; margin: 0 auto 6px; }
+  .num { font-size: 18px; }
+  .unknown { font-size: 14px; color: #666; margin-top: 4px; }
+  .thread { flex: 1; padding: 18px 14px; }
+  .when { text-align: center; color: #555; font-size: 15px; margin: 8px 0 14px; }
+  .bubble { max-width: 86%; background: #e9e9eb; border-radius: 22px; padding: 14px 18px; font-size: 25px; line-height: 1.32; margin-bottom: 10px; }
+  .warn { margin: 16px 6px 0; padding: 12px 14px; border-radius: 12px; background: #f2f2f7; color: #444; font-size: 16px; text-align: center; }
+  .bar { display: flex; gap: 10px; align-items: center; padding: 10px 14px 28px; border-top: 1px solid #ddd; }
+  .field { flex: 1; border: 1px solid #ccc; border-radius: 20px; padding: 10px 16px; color: #666; font-size: 17px; }
+</style>
+</head>
+<body>
+  <div class="status"><span>13:42</span><span>DEMO</span></div>
+  <div class="head">
+    <div class="back">‹</div>
+    <div class="avatar">?</div>
+    <div class="num">+43 000 000 0000</div>
+    <div class="unknown">Not in your contacts</div>
+  </div>
+  <div class="thread">
+    <div class="when">Today 13:41</div>
+    <div class="bubble">Hi Mum, this is my new number, my old phone broke 😔</div>
+    <div class="bubble">Can you send 1,450 EUR today? It's urgent. I will pay you back on Monday.</div>
+    <div class="bubble">Please don't call, I can only text right now ❤️</div>
+    <div class="warn">The sender is not in your contacts.</div>
+  </div>
+  <div class="bar"><div class="field">Text Message</div></div>
+</body>
+</html>
