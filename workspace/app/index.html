@@ -199,7 +199,9 @@
     /* The small call bar the Mac app shrinks to during a call. */
     @media (max-height: 320px) {
       :root { --gap: 6px; }
-      header, video, .note, #reshare, .captions:empty::before { display: none !important; }
+      header, video, .note, .captions:empty::before { display: none !important; }
+      /* Screen share failed: the retry button takes the captions' place, so it is never out of reach. */
+      #call:has(#reshare:not(.hidden)) .captions { display: none; }
       body { font-size: 17px; }
       #call .stage { padding: 10px 14px; gap: 6px; border-radius: 24px; }
       .presence { width: 52px; }
