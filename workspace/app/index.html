@@ -185,7 +185,7 @@
     video { flex: none; height: clamp(90px, 14vh, 140px); aspect-ratio: 4 / 3; object-fit: cover; align-self: flex-start; border-radius: 18px; background: var(--navy); transform: scaleX(-1); }
     .stop { --glass: linear-gradient(180deg, rgba(204, 54, 44, .92), rgba(170, 34, 28, .95)); --shadow: 0 14px 30px -12px rgba(120, 20, 15, .7); }
     .stop .i { color: #fff; }
-    #reshare.hidden { display: none; }
+    #reshare.hidden, #paper.hidden { display: none; }
     .note { color: var(--ink-2); margin: 0; }
     .note:empty { display: none; }
     #audio { display: none; }
@@ -201,7 +201,7 @@
       :root { --gap: 6px; }
       header, video, .note, .captions:empty::before { display: none !important; }
       /* Screen share failed: the retry button takes the captions' place, so it is never out of reach. */
-      #call:has(#reshare:not(.hidden)) .captions { display: none; }
+      #call.share-failed .captions { display: none; }
       body { font-size: 17px; }
       #call .stage { padding: 10px 14px; gap: 6px; border-radius: 24px; }
       .presence { width: 52px; }
@@ -309,7 +309,8 @@
         <video id="cam" autoplay playsinline muted></video>
         <p class="note" id="share-note"></p>
       </div>
-      <button class="secondary glass hidden" id="reshare" type="button"><svg class="i"><use href="#i-screen"/></svg>Share my screen</button>
+      <button class="secondary glass hidden" id="reshare" type="button"><svg class="i"><use href="#i-screen"/></svg>Show my screen</button>
+      <button class="secondary glass hidden" id="paper" type="button"><svg class="i"><use href="#i-read-letter"/></svg>Show a paper</button>
       <button class="primary glass stop" id="stop" type="button"><svg class="i"><use href="#i-stop"/></svg>Stop</button>
     </section>
   </div>
@@ -486,16 +487,34 @@
       startCall();
     }
 
+    // Enkl sees ONE picture: the screen while it is shared, otherwise the camera.
+    // Paper tasks start with the camera; one button switches between the two.
+    const paperBtn = document.getElementById("paper");
+    const usesPaper = (task) => ["read-letter", "pay-bill"].includes(task) || task.startsWith("phone-");
+
     async function startShare() {
       if (!room) return;
       try {
         await room.localParticipant.setScreenShareEnabled(true);
         shareNote.textContent = "";
+        call.classList.remove("share-failed");
         reshareBtn.classList.add("hidden");
+        paperBtn.classList.remove("hidden");
       } catch {
-        shareNote.textContent = "Enkl cannot see your screen yet. Tap Share my screen.";
+        shareNote.textContent = "Enkl cannot see your screen yet. Tap Show my screen.";
+        call.classList.add("share-failed");
         reshareBtn.classList.remove("hidden");
+        paperBtn.classList.add("hidden");
       }
+    }
+
+    async function showPaper() {
+      if (!room) return;
+      try { await room.localParticipant.setScreenShareEnabled(false); } catch {}
+      shareNote.textContent = "";
+      call.classList.remove("share-failed");
+      paperBtn.classList.add("hidden");
+      reshareBtn.classList.remove("hidden");
     }
 
     async function startCall() {
@@ -505,6 +524,8 @@
       captionsEl.textContent = "";
       shareNote.textContent = "";
       reshareBtn.classList.add("hidden");
+      paperBtn.classList.add("hidden");
+      call.classList.remove("share-failed");
       segments.clear();
       heardEnkl = false;
       try {
@@ -562,7 +583,8 @@
         await room.localParticipant.setCameraEnabled(true);
         attachCamera();
         setStatus("Enkl is getting ready…", "wait");
-        await startShare();
+        if (usesPaper(chosenTask)) await showPaper();
+        else await startShare();
       } catch {
         setStatus("That did not work. Tap Stop and try again.", "error");
       }
@@ -644,6 +666,7 @@
 
     justHelp.addEventListener("click", () => pickTask("", "Just help me"));
     reshareBtn.addEventListener("click", startShare);
+    paperBtn.addEventListener("click", showPaper);
     stopBtn.addEventListener("click", stopCall);
 
     setInterval(() => {
