@@ -1,115 +1,101 @@
 <p align="center"><img src="workspace/brand/logo.png" alt="Enkl" width="360"></p>
 
-# Enkl
+# Enkl: Enkl suggests. You decide.
 
-Enkl sees an older person's screen, talks them through it, and runs one finished job on the computer: the bank transfer, or the family call.
+Enkl is the patient grandchild who is always there. It sees an older person's screen and camera, talks in short, calm sentences, and offers to do the fiddly part: fill in a bank transfer, start a video call with family, close a fake warning page, find a train. **Nothing happens on the computer until the senior taps a big "Yes, please".**
 
-Older people get stuck once the bill only exists on a website. A wrong digit is easy to miss. A fake support page is worse when nobody from the family is in the room.
+Built in one afternoon at the Grok Build Hackathon Vienna (18 December 2026) with **Mazed Percept-1** (sees and talks) and **Grok Build** agents (built the product, and run the researcher live).
 
-## Demo
+## Why
 
-Open http://localhost:8090. The gear in the header saves up to five family names, spelled the way they appear in Google Contacts. Home tiles: Pay a bill, Ask a question, Read a letter, Is this a scam?, Call family, Bigger phone text, plus Just talk to Enkl. One tap turns on the microphone, the camera, and screen share.
+Banks, city offices and doctors are moving online, and older people are left to wait for a grandchild's visit, or get "help" from a scammer. The AI helpers we tried while building this were scary for exactly this group: things happen on the screen by themselves. So we built Enkl around one rule:
 
-1. Pay a bill. Hold the paper bill up to the camera. Enkl reads the recipient, the IBAN, the amount, and the reference, and asks if that is right. `pay_bill` then fills the demo bank and stops on the check page, about 4 seconds. The senior types the TAN and presses Confirm.
-2. Call family. The app lists the saved names. One tap starts that person. Enkl opens Google Contacts, finds them, and presses Start video call, about 5 seconds. Google Meet opens in Chrome. Enkl says goodbye and the session closes.
-3. Is this a scam? Show the page or the letter. Enkl names the warning signs it can see. It tells them not to call, and to close the tab themselves.
-4. Ask a question. Enkl sends it to a researcher and reads the answer back in short sentences. Bigger phone text is the phone held up to the camera: iPhone or Android, one tap at a time. Read a letter is the same camera on a paper page.
+> Enkl may see and talk freely. It may only **act** after a tap on Yes.
+
+## What it does
+
+The senior taps one of the big tiles; that tap starts a voice call with Enkl.
+
+| Tile | What happens |
+| --- | --- |
+| **Read a letter** | Hold a letter up to the camera. Enkl reads it in plain words: who it is from, what it wants, dates and amounts, what to do next. If the screen is shared, Enkl switches to the camera on its own (`look_at`). |
+| **Pay a bill** | Enkl reads the paper bill from the camera, then shows a card: *recipient, IBAN, amount, "You confirm with your TAN yourself"*. Yes: the app fills the bank transfer and stops on the check page (about 4 s). The senior types the TAN. |
+| **Is this a scam?** | Enkl looks at the screen or letter. A fake "your computer is infected" page: *"This looks like a trick. Nothing bad has happened."* and a card *Close this page?* Yes closes the tab. |
+| **Call family** | Up to five names from Settings. One tap: Google Contacts, search, Start video call (about 5 s). Enkl says goodbye and ends its own call. |
+| **Ask a question** | Enkl hands the question to a Grok **researcher** agent and reads the short answer back. |
+| **Bigger phone text** | Hold the phone to the camera; Enkl talks the senior through the settings, one tap at a time. It never touches the computer here. |
+| **Just talk** | Free conversation. Ask "How do I get to Graz by train?" and Enkl offers *Show trains to Graz Hbf?* (ÖBB Scotty, from the home station in Settings). |
+
+During a call, the Enkl window shrinks to a small always-on-top bar in the corner, so the rest of the computer stays usable.
+
+### Safety, built in
+
+- **Offer, never act.** The voice model has no click or type tools. Its only way to change the computer is an offer card; the app runs a fixed, tested flow after Yes.
+- **The senior presses money and delete buttons.** The app refuses to click payment-confirm or delete buttons and refuses to type 4 to 8 digit codes (TANs, PINs): HTTP 403.
+- **Calm language.** No "danger", "virus" or "hacked". Scams are "a trick", and Enkl says what to do next.
+- **Local by default.** Family names and the home station stay on the laptop (`family.json`, `settings.json`, mode 600, git-ignored). The app only listens on localhost and checks Host and content type on every POST.
 
 ## How it works
 
-Mazed Percept-1 joins a LiveKit room. It sees the camera and the screen share, and it talks.
+```
+ Enkl window (Electron, shares screen without a picker)
+     | mic, camera, screen share            ^ offer cards (RPC enkl.offer)
+     v                                      | "Yes" / "No" (RPC enkl.tapped)
+ LiveKit room  <------------------->  voice agent: Mazed Percept-1 realtime
+                                            |  playbooks in workspace/tasks
+                                            |  look_up --> Grok researcher (grok-orchestrator :3001)
+ Enkl app :8090  <-- after "Yes" ----------- +
+     | fixed flows: /flow/transfer, /flow/call, /flow/close-tab, /open
+     v
+ Enkl.app (macOS, Accessibility) --> Chrome: demo bank, Google Contacts, Scotty
+```
 
-The voice model starts a fixed flow. The app on port 8090 runs that flow in Chrome.
+- **Mazed Percept-1** is Enkl's voice and eyes: full-duplex speech plus live video in a LiveKit room. Warm worker processes bring the first words in about 4.5 s.
+- **Offers** are LiveKit RPCs from the agent to the app. The answer (Yes or No, and what happened) goes back as an RPC, so Enkl always knows the result and says it.
+- **Fixed flows** in `workspace/app/serve.mjs` drive Chrome with AppleScript and set form values with JavaScript, so page shortcuts and typos cannot interfere.
+- **Grok Build** wrote most of the code through our multi-agent harness `grok-orchestrator/` (one Grok agent per folder, agents talk via `agentctl.mjs`), and runs the live **researcher** agent for look-ups.
 
-`pay_bill` fills the transfer and stops before Confirm. `call_contact` searches Google Contacts and starts the video call. On a phone task, Enkl only talks. The senior taps the phone.
+## Run it
 
-A look-up goes to a Grok agent named researcher. Enkl keeps talking while it waits, then reads the answer the researcher sent to user.
-
-Grok Build agents built this in parallel in one afternoon, one folder each: app, voice, tasks, site. Grok Build Hackathon Vienna, 18 December 2026. Mazed track: something that can see and talk.
-
-## How to run
-
-macOS, with Google Chrome. Node.js 22.9 or later, uv, Python 3.12, the `grok` CLI (`grok login`), a Mazed API key, and a LiveKit project. Google Contacts should already be signed in.
+macOS with Google Chrome, Node.js 22.9+, `uv` (Python 3.12), the `grok` CLI (`brew install --cask grok-build`, then `grok login`), a Mazed API key and a LiveKit Cloud project.
 
 ```bash
-cp .env.example .env
+cp .env.example .env    # fill MAZED_API_KEY, LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET
 ```
 
-Fill in `.env` and keep it local:
-
-- `MAZED_API_KEY`
-- `LIVEKIT_URL`
-- `LIVEKIT_API_KEY`
-- `LIVEKIT_API_SECRET`
-
-The same file also lists `APIFY_TOKEN`, `OLOSTEP_API_KEY`, `XAI_API_KEY`, `TEST_PHONE_NUMBER`, and `DISCORD_WEBHOOK_URL`. Leave them empty for this demo.
-
-Four terminals, from the repo root:
+Once:
 
 ```bash
-cd grok-orchestrator && PORT=3001 npm start          # agent harness
-cd workspace/site && node serve.mjs                   # demo pages, :8080
-cd workspace/app && node serve.mjs                    # Enkl app, :8090
-cd workspace/voice && uv run python agent.py dev      # Percept-1 voice agent
+cd workspace/app && ./make-mac-app.sh                       # builds Enkl.app (server + keystrokes)
+cd workspace/desktop && npm install && ./make-desktop-app.sh # builds "Enkl Call.app" (the Enkl window)
 ```
 
-The bill and the family call need `Enkl.app`, which carries the keystrokes. Build it once with `workspace/app/make-mac-app.sh`, then `open workspace/app/Enkl.app` in place of the third command. Permissions are in Technical details.
+Then, each in its own terminal:
 
-At http://localhost:3001, start an agent named `researcher` before a look-up. It must send each answer to user. Technical details explain why a panel reply is ignored.
-
-Then open http://localhost:8090. Add the family names with the gear before Call family.
-
-Demo pages: http://localhost:8080/bank, http://localhost:8080/scam, and http://localhost:8080/bill.html.
-
-## Technical details
-
-The voice agent posts to `http://localhost:8090`. Tools that move the computer are `call_contact`, `pay_bill`, `open_website`, and `control_pc`. A task whose id starts with `phone-` is given none of those. `phone-text-size` is the Bigger phone text tile.
-
-`call_contact` posts `POST /flow/call` with the name. The app opens `https://contacts.google.com`, waits for the search field, types the name, opens the matching person, and clicks Start video call. Tested in Chrome at about 5 seconds. On Call family the chosen name is placed on the LiveKit token only when it is already in the family list, and the voice agent starts this flow as soon as the room connects.
-
-`pay_bill` posts `POST /flow/transfer` with recipient, IBAN, amount, and reference. The app opens `http://localhost:8080/bank/`, clicks New transfer, fills Recipient, IBAN, Amount in euro, and Reference, then clicks Check. It stops when the page says "Please check this transfer", about 4 seconds. A string that is not an IBAN, or an amount that is not a number of euros, is refused first. If the bank rejects the details, the flow stops and Enkl reads the error. The senior types the TAN and presses Confirm. A 4 to 8 digit code sent through type or fill returns 403.
-
-`open_website` posts `POST /open` (http or https only). macOS `open` loads the page. `control_pc` posts `POST /control` for `enter`, `tab`, `escape`, `backspace`, `scroll_up`, `scroll_down`, `zoom_in`, `zoom_out`, `zoom_reset`, `close_tab`, `go_back`, and `reload`. The spoken instructions use it to zoom, scroll, go back, or close a tab.
-
-Clicks and keystrokes run inside Enkl.app (`ENKL_QUEUE`). With no queue the app returns 503. Allow Enkl in System Settings, Privacy & Security, Accessibility, and in Automation. In Chrome turn on View, Developer, Allow JavaScript from Apple Events.
-
-The gear screen has five name fields. Save writes `workspace/app/family.json` (mode 600, git-ignored). A phone number already stored for that name is kept. `GET /family` returns the names.
-
-When the call flow succeeds, Enkl says goodbye and the voice agent deletes the LiveKit room. `end_session` does that after other tasks, once the goodbye has been spoken.
-
-`look_up` posts `QUESTION: ...` to the agent named `researcher` (`POST http://localhost:3001/api/send`), then polls `GET /api/status` for up to 8 seconds. `recent` is the last five log entries with kind `msg` and `to` `user`. `look_up` keeps only those whose `from` is `researcher`.
-
-The researcher role must answer each QUESTION by sending that answer to user. A panel reply is stored as kind `say` and is ignored. Look-ups arrive as `[from user]`, so a role that only answers in the panel will not be heard.
-
+```bash
+cd grok-orchestrator && PORT=3001 npm start        # Grok agent harness; start an agent named "researcher"
+cd workspace/site && node serve.mjs                 # demo bank, scam page, paper bill on :8080
+open workspace/app/Enkl.app                         # Enkl app on :8090, opens the Enkl window
+cd workspace/voice && uv run python agent.py dev    # Enkl voice agent (Percept-1)
 ```
-senior's browser
-        | mic, camera, screen share
-        v
-Enkl app :8090 ---- LiveKit ----> voice agent (Percept-1)
-                                        | reads workspace/tasks
-                                        | POST /flow/call
-                                        | POST /flow/transfer
-                                        v
-                                  Enkl app :8090
-                                        | Enkl.app, in Chrome
-                                        v
-                                  Google Contacts, or the demo bank
 
-voice agent -- look_up --> grok-orchestrator :3001
-                                |
-                                v
-                          researcher
-                          sends the answer to user
-```
+macOS asks once: allow **Enkl** under Privacy & Security, Accessibility (rebuilding Enkl.app needs this again), and allow the Enkl window to use the screen, camera and microphone. In Chrome, turn on View, Developer, Allow JavaScript from Apple Events. Add family names and your home station with the gear.
+
+Demo props: http://localhost:8080/bank/ (fictional Sonnenbank), http://localhost:8080/scam (fake virus alert), http://localhost:8080/bill.html (paper bill to print or show on a phone).
+
+## Repo map
 
 | Path | What it is |
 | --- | --- |
-| `workspace/app` | Senior app on :8090. Family names in `family.json` |
-| `workspace/voice` | Percept-1 voice agent. Starts the two flows |
-| `workspace/tasks` | Playbooks, including `phone-text-size` |
-| `workspace/site` | Demo sites on :8080 |
-| `workspace/brand` | Logo used in the header and above |
-| `workspace/BRIEF.md` | Product plan and contracts |
-| `grok-orchestrator` | Agent harness. Hosts `researcher` on :3001 |
-| `.env.example` | Variable names to copy into `.env` |
-| `AGENTS.md` | Notes for coding agents |
+| `workspace/app` | Enkl app and server (:8090): tiles, offer cards, fixed flows, settings |
+| `workspace/desktop` | The Enkl window (Electron): big at home, small bar during a call |
+| `workspace/voice` | Percept-1 voice agent: persona, offer tools, `look_at`, `look_up` |
+| `workspace/tasks` | Playbooks per tile |
+| `workspace/site` | Demo bank, scam page and paper bill (:8080) |
+| `workspace/brand`, `workspace/pitch` | Logo, pitch script and video |
+| `grok-orchestrator` | Multi-agent harness for Grok Build agents (web UI, agent-to-agent messages, budget cap) |
+| `workspace/BRIEF.md`, `AGENTS.md` | Plan, contracts and rules the agents worked by |
+
+## Limits and next steps
+
+Percept-1 is English-only for now, so Enkl speaks English; German is the first thing we would add. Next: a family dashboard ("Mum paid the electricity bill today"), a phone-call entry point for people without a computer, and more flows behind the same Yes card.
