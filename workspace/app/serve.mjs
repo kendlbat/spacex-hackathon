@@ -204,8 +204,15 @@ const CLICK_JS = `(() => {
   const want = WANT.toLowerCase().replace(/\\s+/g, " ").trim();
   const name = (e) => (e.innerText || e.value || e.getAttribute("aria-label") || e.placeholder || e.title || "").toLowerCase().replace(/\\s+/g, " ").trim();
   const shown = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
-  const els = [...document.querySelectorAll("button,a,input,select,textarea,label,summary,[role=button],[role=link],[role=tab],[role=menuitem],[role=checkbox],[onclick]")].filter(shown);
+  const els = [...document.querySelectorAll("button,a,input,select,textarea,label,summary,[role=button],[role=link],[role=tab],[role=menuitem],[role=checkbox],[role=option],[role=row],[role=listitem],[onclick]")].filter(shown);
   let el = els.find((e) => name(e) === want) || els.find((e) => name(e).startsWith(want)) || els.find((e) => name(e).includes(want));
+  if (!el) {
+    // Fallback: the smallest visible element whose own text matches (list rows, names in a list).
+    const all = [...document.querySelectorAll("body *")].filter((e) => e.children.length < 4 && shown(e));
+    const hit = all.filter((e) => name(e) === want).concat(all.filter((e) => name(e).startsWith(want)));
+    el = hit.sort((a, b) => a.innerText.length - b.innerText.length)[0];
+    if (el) el = el.closest("a,button,[role],[tabindex],[jsaction]") || el;
+  }
   if (!el) return "not found";
   if (el.tagName === "LABEL" && el.control) el = el.control;
   el.scrollIntoView({ block: "center" });
