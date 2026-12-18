@@ -1,0 +1,10 @@
+[project]
+name = "voice"
+version = "0.1.0"
+description = "Pixel: Percept-1 voice and vision agent for Point & Fix"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "livekit-agents~=1.8",
+    "livekit-plugins-mazed @ https://percept.mazed.ai/downloads/livekit_plugins_mazed-0.1.0-py3-none-any.whl",
+    "python-dotenv>=1.0",
+]
