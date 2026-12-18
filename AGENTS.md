@@ -40,9 +40,11 @@ Run it (each in its own terminal):
 ```bash
 cd grok-orchestrator && PORT=3001 npm start          # agent harness (researcher)
 cd workspace/site && node serve.mjs                   # demo bank and scam page, :8080
-cd workspace/app && node serve.mjs                    # Enkl app, :8090
+open workspace/app/Enkl.app                           # Enkl app, :8090 (build once: workspace/app/make-mac-app.sh)
 cd workspace/voice && uv run python agent.py dev      # Enkl voice agent (Percept-1)
 ```
+
+Enkl.app runs the app server as its own Mac app, so macOS asks **Enkl** (not a terminal or Claude) for Accessibility permission, which it needs to type and press keys. Allow it once in System Settings, Privacy & Security, Accessibility. Quit Enkl.app to stop the server.
 
 ## What this repo is
 

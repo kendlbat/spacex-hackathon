@@ -3,3 +3,4 @@ brainrot.mjs
 .venv/
 __pycache__/
 .env.local
+workspace/app/Enkl.app/
