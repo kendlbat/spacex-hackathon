@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lebensbestätigung für Ihre Pension 2027 (Demo)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    @page {
+      size: A4;
+      margin: 10mm 12mm 12mm;
+    }
+
+    html { font-size: 15.5pt; }
+
+    body {
+      background: #d5d1c8;
+      color: #1a1a1a;
+      font-family: "Liberation Sans", Arial, Helvetica, sans-serif;
+      line-height: 1.32;
+    }
+
+    .toolbar {
+      font-size: 14pt;
+      background: #1a1a1a;
+      color: #fff;
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .toolbar button {
+      font: inherit;
+      font-weight: 700;
+      padding: 8px 14px;
+      cursor: pointer;
+      background: #fff;
+      color: #1a1a1a;
+      border: 0;
+    }
+
+    .sheet {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 10mm auto;
+      background: #fff;
+      padding: 13mm 15mm 11mm;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .head {
+      display: flex;
+      align-items: center;
+      gap: 5mm;
+      padding-bottom: 3.5mm;
+      border-bottom: 3px solid #16324f;
+    }
+
+    .logo { flex: 0 0 auto; }
+
+    .kicker {
+      margin-top: 0;
+      font-size: 11pt;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #16324f;
+      font-weight: 700;
+    }
+
+    h1 {
+      font-size: 19pt;
+      line-height: 1.15;
+      font-weight: 700;
+      color: #16324f;
+      margin-top: 1mm;
+    }
+
+    .org-addr {
+      font-size: 14pt;
+      margin-top: 1mm;
+    }
+
+    .return {
+      margin-top: 4mm;
+      font-size: 12.5pt;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .addr-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8mm;
+      margin-top: 3mm;
+    }
+
+    .recipient {
+      font-size: 16pt;
+      line-height: 1.35;
+      font-style: normal;
+    }
+
+    .meta {
+      text-align: right;
+      font-size: 14pt;
+      line-height: 1.28;
+      min-width: 78mm;
+    }
+
+    .meta p { margin-top: 0; }
+
+    .gz {
+      font-family: "Liberation Mono", "Courier New", monospace;
+      font-size: 13pt;
+      font-weight: 700;
+    }
+
+    .subject {
+      margin-top: 5mm;
+      font-size: 17.5pt;
+      line-height: 1.2;
+    }
+
+    .salute { margin-top: 4mm; }
+
+    p { margin-top: 3mm; }
+
+    .frist {
+      margin-top: 4mm;
+      border: 2.5px solid #16324f;
+      padding: 2mm 4mm;
+      font-size: 18pt;
+      font-weight: 700;
+    }
+
+    .close { margin-top: 4mm; }
+
+    .sign { margin-top: 1mm; display: block; }
+
+    .who { margin-top: 1mm; font-size: 15pt; }
+
+    .who strong { font-size: 16pt; }
+
+    .beilage { margin-top: 4mm; font-size: 14.5pt; }
+
+    .foot {
+      margin-top: auto;
+      padding-top: 3.5mm;
+      border-top: 2px solid #16324f;
+      font-size: 13pt;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    @media screen and (max-width: 220mm) {
+      .sheet {
+        width: auto;
+        min-height: 0;
+        margin: 0;
+        box-shadow: none;
+      }
+    }
+
+    @media print {
+      html, body { background: #fff; }
+      .toolbar { display: none; }
+      .sheet {
+        width: auto;
+        min-height: 0;
+        height: auto;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+        display: block;
+      }
+      .foot {
+        margin-top: 5mm;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <p>Fictional demo letter. Print on A4, or hold this page up to the camera.</p>
+    <button type="button" onclick="window.print()">Print</button>
+  </div>
+
+  <article class="sheet">
+    <header class="head">
+      <svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="56" height="56" aria-hidden="true">
+        <rect x="2" y="2" width="68" height="68" rx="8" fill="#16324f"/>
+        <circle cx="36" cy="28" r="11" fill="none" stroke="#f3e6c4" stroke-width="3"/>
+        <path d="M18 48h36" stroke="#f3e6c4" stroke-width="3" stroke-linecap="round"/>
+        <path d="M24 48v7h24v-7" fill="none" stroke="#f3e6c4" stroke-width="3"/>
+      </svg>
+      <div>
+        <p class="kicker">Fiktiv, nur zur Vorführung</p>
+        <h1>Pensionsversicherungsanstalt – Demo</h1>
+        <p class="org-addr">Demostrasse 1, 1010 Wien</p>
+      </div>
+    </header>
+
+    <p class="return">Pensionsversicherungsanstalt – Demo, Demostrasse 1, 1010 Wien</p>
+
+    <div class="addr-row">
+      <address class="recipient">
+        Frau Erika Muster<br>
+        Musterstrasse 12<br>
+        1010 Wien
+      </address>
+      <div class="meta">
+        <p>Wien, 15. Dezember 2026</p>
+        <p>Geschäftszahl: <span class="gz">DEMO-2026-LB-00417</span></p>
+        <p>Pensionsnummer: <span class="gz">DEMO-PN-000000</span></p>
+        <p>Telefon: 01 000 00 00 (erfunden)</p>
+      </div>
+    </div>
+
+    <h2 class="subject">Lebensbestätigung für Ihre Pension 2027</h2>
+
+    <p class="salute">Sehr geehrte Frau Muster,</p>
+
+    <p>für Ihre Pension im Jahr 2027 brauchen wir eine aktuelle Lebensbestätigung. Bitte unterschreiben Sie das beiliegende Formular.</p>
+
+    <p>Senden Sie das unterschriebene Formular bis zum 31. Jänner 2027 an uns zurück. Ein Rückumschlag liegt diesem Schreiben bei.</p>
+
+    <p class="frist">Frist: 31. Jänner 2027</p>
+
+    <p>Wenn das Formular nicht bis zum 31. Jänner 2027 bei uns ankommt, können wir Ihre Pensionszahlung vorübergehend aussetzen. Die Zahlung wird fortgesetzt, sobald das unterschriebene Formular bei uns angekommen ist.</p>
+
+    <p>Sie müssen dafür nicht persönlich kommen. Eine Vertrauensperson darf Ihnen beim Ausfüllen helfen.</p>
+
+    <p class="close">Mit freundlichen Grüßen</p>
+
+    <svg class="sign" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 46" width="150" height="28" aria-hidden="true">
+      <path d="M6 30 C 18 8, 28 8, 38 28 S 58 42, 72 20 S 96 6, 118 26 S 150 40, 176 16 L 208 22" fill="none" stroke="#16324f" stroke-width="2.2" stroke-linecap="round"/>
+    </svg>
+
+    <p class="who">
+      <strong>Lena Beispiel</strong><br>
+      Sachbearbeiterin für Lebensbestätigungen<br>
+      Pensionsversicherungsanstalt – Demo
+    </p>
+
+    <p class="beilage">Beilage: 1 Formular Lebensbestätigung zum Unterschreiben</p>
+
+    <p class="foot">MUSTER – Demo-Dokument für den Grok Build Hackathon, kein echtes Schreiben</p>
+  </article>
+</body>
+</html>
