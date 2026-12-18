@@ -633,6 +633,15 @@ const server = http.createServer(async (req, res) => {
 server.listen(PORT, "127.0.0.1", () => {
   console.log(`Enkl app at http://localhost:${PORT}`);
   // Started by Enkl.app: open the Enkl window, which shares the screen by itself.
-  const win = path.resolve(ROOT, "../desktop/Enkl Call.app");
-  if (QUEUE && fs.existsSync(win)) execFile("open", [win], (err) => err && console.error("enkl window:", err.message));
+  const desk = path.resolve(ROOT, "../desktop");
+  const win = path.join(desk, "Enkl Call.app");
+  if (!QUEUE || !fs.existsSync(win)) return;
+  const open = () => execFile("open", [win], (err) => err && console.error("enkl window:", err.message));
+  // An older build carries its own copy of main.js: rebuild once so it runs the one in git.
+  const stub = `require(${JSON.stringify(path.join(desk, "main.js"))});\n`;
+  let bundled = "";
+  try { bundled = fs.readFileSync(path.join(win, "Contents/Resources/app/main.js"), "utf8"); } catch {}
+  if (bundled === stub || !fs.existsSync(path.join(desk, "node_modules/electron/dist"))) return open();
+  console.log("updating the Enkl window…");
+  execFile("sh", [path.join(desk, "make-desktop-app.sh")], (err, out, e) => { if (err) console.error("enkl window build:", e || err.message); open(); });
 });

@@ -291,7 +291,7 @@
     import { Room, RoomEvent, Track } from "https://esm.sh/livekit-client";
 
     // The Mac app window is real glass (vibrancy); a browser tab gets a painted stand-in.
-    if (/Electron/.test(navigator.userAgent) && /Mac/.test(navigator.platform)) document.documentElement.classList.add("mac");
+    if (new URLSearchParams(location.search).has("glass")) document.documentElement.classList.add("mac");
 
     const cards = document.getElementById("cards");
     const greeting = document.getElementById("greeting");

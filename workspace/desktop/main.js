@@ -41,7 +41,8 @@ app.whenReady().then(async () => {
     win.setAlwaysOnTop(inCall, "floating");
     win.setBounds(inCall ? small : big, true);
   });
-  win.loadURL(ENKL);
+  // "?glass" tells the page the window has the native material behind it.
+  win.loadURL(process.platform === "darwin" ? `${ENKL}/?glass` : ENKL);
   // Links open in the normal browser, never in this window.
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/.test(url)) shell.openExternal(url);
