@@ -13,19 +13,22 @@ Scoring: agent capability 30%, usefulness & impact 25%, use of Grok Build 15%, c
 
 **Problem:** Older people are being left behind by digital-only services: online banking, government letters, booking a doctor, video calls with family. When they get stuck, they wait days for a grandchild to visit, or they get help from the wrong person: scammers. Phone-support and "remote support" scams target exactly this group.
 
-**What it does:** The senior taps a big task tile. Enkl sees the screen and the camera and talks in short, calm sentences. On the computer it does not click or type step by step. It starts a fixed flow, and the app runs the steps.
-- **Pay a bill.** The senior holds the paper bill up to the camera. Enkl reads the recipient, IBAN, amount and reference, then `pay_bill` fills the demo-bank transfer and stops on the check page (about 4 seconds). The senior types the TAN and presses Confirm.
-- **Call family.** A settings screen (the gear) stores up to five family names, written as they appear in Google Contacts, in `workspace/app/family.json` (git-ignored). Call family shows those names. One tap on a name runs `call_contact`: open Google Contacts, search, open the person, press Start video call (about 5 seconds). Enkl says goodbye and the room closes.
-- **Bigger phone text.** A phone task. The senior holds the phone to the camera and taps it themselves, one tap at a time, through iPhone or Android text size. Tasks whose id starts with `phone-` get no computer tools.
-- **Look something up.** A background Grok researcher answers.
-- **Read a letter** and **Is this a scam?** Enkl looks at the paper or the screen and says what to do.
-- Never asks for or reads out passwords, PINs or TANs. The senior always confirms a payment themselves.
+**What it does:** "Enkl suggests. You decide." The senior taps a big tile; Enkl sees the screen and the camera and talks in short, calm sentences. Enkl never clicks or types by itself: every action is a big card with "Yes, please" / "No, thanks", and only Yes runs a fixed, tested flow in the app.
+- **Read a letter.** Hold it to the camera; Enkl reads who it is from, what it wants, dates and amounts. If the screen is shared, Enkl switches to the camera itself (`look_at`).
+- **Pay a bill.** Enkl reads the paper bill, then offers a card with recipient, IBAN and amount. Yes fills the demo-bank transfer and stops on the check page (about 4 s). The senior types the TAN and presses Confirm.
+- **Is this a scam?** "This looks like a trick. Nothing bad has happened." plus a card *Close this page?* Yes closes the tab.
+- **Call family.** Up to five names from Settings. One tap: Google Contacts, search, Start video call (about 5 s). Enkl says goodbye and ends its call.
+- **Ask a question.** A background Grok researcher agent answers; Enkl reads it back.
+- **Train trips.** "How do I get to Graz?" gives a card *Show trains to Graz Hbf?* that opens ÖBB Scotty from the saved home station.
+- **Bigger phone text.** The phone is held to the camera; Enkl talks the senior through it. No computer actions at all.
+- Safety: the app refuses to press payment or delete buttons and to type 4 to 8 digit codes (403). Calm words only: no "danger", "virus", "hacked".
 
 **Who it's for:** Seniors who want to stay independent, and the families who currently do this help by phone.
 
 **How it works (tech):**
-- **Mazed Percept-1** (full-duplex voice + vision, in a LiveKit room) is Enkl: it watches screen share and camera and talks in real time, with tool calls into our code.
-- **Task playbooks** (pay a bill, look something up, read a letter, scam check, video call, bigger phone text) tell Enkl what to say. Pay a bill and Call family are fixed flows in the app (`POST /flow/transfer`, `POST /flow/call`). Enkl only starts them.
+- **Mazed Percept-1** (full-duplex voice + vision, in a LiveKit room) is Enkl: it watches screen share and camera and talks in real time.
+- **Offers over LiveKit RPC:** the agent sends `enkl.offer` (a card), the app answers `enkl.tapped` with Yes/No and what happened, so Enkl always reports the real result. Fixed flows: `/flow/transfer`, `/flow/call`, `/flow/close-tab`, `/open`.
+- **Task playbooks** (`workspace/tasks`) tell Enkl what to say per tile.
 - **A Grok agent harness** runs a `researcher` agent that answers look-up questions in the background.
 - **A senior-first web app:** huge buttons, live captions, one red Stop button. The header mark is a cursor in an open hand (`workspace/brand/`).
 - Demo websites (a fictional bank and a scam page) make the demo safe and repeatable.
@@ -57,15 +60,16 @@ Scoring: agent capability 30%, usefulness & impact 25%, use of Grok Build 15%, c
 | Time | Show | Say |
 | --- | --- | --- |
 | 0:00 | Grandma at a laptop, stuck | "My grandma waits a week for me to visit, just to pay one bill online." |
-| 0:15 | Tap "Pay a bill", hold the bill to the camera | Let Enkl talk: it reads the bill, fills the demo-bank transfer, and stops on the check page. The senior types the TAN and presses Confirm. |
-| 1:00 | Fake virus page pops up | Enkl: "That's a scam. Don't call." Then tap "Call family" and a saved name: Enkl opens Google Contacts, starts the video call, says goodbye and closes. |
-| 1:40 | Enkl logo | "Enkl sees, talks and helps, built today with Mazed Percept-1 and Grok Build." |
+| 0:15 | Tap "Read a letter", hold a letter to the camera | Enkl reads it out in plain words. |
+| 0:35 | Tap "Pay a bill", hold the bill up | Enkl reads it; the card shows recipient, IBAN, amount. Tap **Yes, please**: the demo bank fills and stops on the check page. She types the TAN herself. |
+| 1:10 | Fake virus page | Enkl: "This looks like a trick. Nothing bad has happened." Card *Close this page?* Yes. Then "Call family", tap a name: Google Meet opens, Enkl says goodbye. |
+| 1:45 | Enkl logo | "Enkl suggests. You decide. Built today with Mazed Percept-1 and Grok Build." |
 
 Rules: real footage only, no slides, under 2:00.
 
 ## Before submitting
 
-- [ ] Repo is public (kendlbat: Settings → Danger zone → Change visibility). Check first that no secrets were ever committed.
-- [ ] README explains Enkl and how to run it.
+- [ ] Repo is public (kendlbat: Settings → Danger zone → Change visibility). History scanned 15:15 CET: no secrets in any commit.
+- [x] README explains Enkl and how to run it.
 - [ ] Video uploaded (unlisted YouTube or Drive with link access), link works in a private window.
 - [ ] Demo runs end to end on the demo laptop.
