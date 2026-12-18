@@ -69,7 +69,7 @@ Rules: real footage only, no slides, under 2:00.
 
 ## Before submitting
 
-- [ ] Repo is public (kendlbat: Settings → Danger zone → Change visibility). History scanned 15:15 CET: no secrets in any commit.
+- [x] Repo is public: https://github.com/kendlbat/spacex-hackathon (since 16:23 CET). History scanned 15:15 and 16:21 CET: no secrets in any commit.
 - [x] README explains Enkl and how to run it.
 - [ ] Video uploaded (unlisted YouTube or Drive with link access), link works in a private window.
 - [ ] Demo runs end to end on the demo laptop.
