@@ -40,11 +40,12 @@ Run it (each in its own terminal):
 ```bash
 cd grok-orchestrator && PORT=3001 npm start          # agent harness (researcher)
 cd workspace/site && node serve.mjs                   # demo bank and scam page, :8080
-open workspace/app/Enkl.app                           # Enkl app, :8090 (build once: workspace/app/make-mac-app.sh; every rebuild needs the Accessibility switch again)
+cd workspace/desktop && npm install && ./make-desktop-app.sh   # once: builds "Enkl Call.app", the Enkl window
+open workspace/app/Enkl.app                           # Enkl app, :8090, opens the Enkl window (build once: workspace/app/make-mac-app.sh; every rebuild needs the Accessibility switch again)
 cd workspace/voice && uv run python agent.py dev      # Enkl voice agent (Percept-1)
 ```
 
-Enkl.app runs the app server as its own Mac app, so macOS asks **Enkl** (not a terminal or Claude) for Accessibility permission, which it needs to type and press keys. Allow it once in System Settings, Privacy & Security, Accessibility. Quit Enkl.app to stop the server.
+Enkl.app runs the app server as its own Mac app, so macOS asks **Enkl** (not a terminal or Claude) for Accessibility permission, which it needs to type and press keys. Allow it once in System Settings, Privacy & Security, Accessibility. Quit Enkl.app to stop the server. The Enkl window (Enkl Call.app) shares the whole screen by itself, with no Chrome picker; macOS asks "Enkl" once for screen, camera and microphone.
 
 ## What this repo is
 

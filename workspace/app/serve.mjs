@@ -161,6 +161,8 @@ const KEYS = {
 // Final payment buttons stay with the senior.
 const PAYMENT_BUTTON = /\b(confirm|pay|pay now|send money|buy|bezahlen|bestätigen|überweisen|kaufen|absenden)\b/i;
 
+// Keys must land in the senior's browser, not in the Enkl window that stays on top.
+const TO_CHROME = 'tell application "Google Chrome" to activate\ndelay 0.2';
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const asStr = (t) => '"' + String(t).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"';
 
@@ -193,10 +195,12 @@ async function control(action, text) {
     if (!t || t.length > 200) throw fail(400, "bad text");
     // PINs and TANs are short digit-only codes: the senior types those, never Enkl.
     if (/^\s*\d{4,8}\s*$/.test(t)) throw fail(403, "codes are typed by the senior");
-    return runInEnkl(`tell application "System Events" to keystroke ${asStr(t)}`);
+    return runInEnkl(`${TO_CHROME}
+tell application "System Events" to keystroke ${asStr(t)}`);
   }
   if (!KEYS[action]) throw fail(400, "unknown action");
-  return runInEnkl(`tell application "System Events" to ${KEYS[action]}`);
+  return runInEnkl(`${TO_CHROME}
+tell application "System Events" to ${KEYS[action]}`);
 }
 
 // Clicks the button, link or field with this visible text in Chrome's front tab.
@@ -390,4 +394,7 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, "127.0.0.1", () => {
   console.log(`Enkl app at http://localhost:${PORT}`);
+  // Started by Enkl.app: open the Enkl window, which shares the screen by itself.
+  const win = path.resolve(ROOT, "../desktop/Enkl Call.app");
+  if (QUEUE && fs.existsSync(win)) execFile("open", ["-n", win], (err) => err && console.error("enkl window:", err.message));
 });
