@@ -296,6 +296,11 @@
           if (room) stopCall();
         });
         await room.connect(url, token);
+        // If Enkl does not join (e.g. Mazed is full), say so instead of "Listening" forever.
+        const joined = room;
+        setTimeout(() => {
+          if (room === joined && room.remoteParticipants.size === 0) setStatus("Enkl is busy right now. Tap Stop and try again in a minute.", "wait");
+        }, 15000);
         await room.localParticipant.setMicrophoneEnabled(true);
         await room.localParticipant.setCameraEnabled(true);
         attachCamera();
