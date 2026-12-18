@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stadtwerke Demo — Invoice</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #cfc8bb;
+      font-family: Georgia, "Times New Roman", serif;
+      color: #1a1a1a;
+    }
+    .toolbar {
+      font-family: system-ui, sans-serif;
+      background: #1a1a1a;
+      color: #fff;
+      padding: 0.8rem 1.2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+    .toolbar button {
+      font: inherit;
+      font-weight: 700;
+      padding: 0.5rem 0.9rem;
+      cursor: pointer;
+    }
+    .sheet {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 1.2rem auto;
+      background: #fff;
+      padding: 18mm 16mm;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.18);
+    }
+    .brand {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 4px solid #c45c12;
+      padding-bottom: 0.8rem;
+      margin-bottom: 1.2rem;
+    }
+    .brand h1 { font-size: 2rem; color: #c45c12; }
+    .muted { color: #555; }
+    h2 { font-size: 1.4rem; margin: 1.2rem 0 0.6rem; }
+    table { width: 100%; border-collapse: collapse; margin: 0.6rem 0 1rem; }
+    th, td { border-bottom: 1px solid #ccc; padding: 0.45rem 0.2rem; text-align: left; }
+    td.num, th.num { text-align: right; }
+    .pay {
+      border: 3px solid #1a1a1a;
+      padding: 1rem 1.1rem;
+      margin-top: 1.2rem;
+    }
+    .pay p { margin: 0.35rem 0; font-size: 1.15rem; }
+    .pay strong { font-family: system-ui, sans-serif; }
+    .iban { font-size: 1.45rem; letter-spacing: 0.04em; }
+    .amount { font-size: 1.8rem; }
+    .foot { margin-top: 2rem; font-size: 0.95rem; color: #444; }
+    @media print {
+      body { background: #fff; }
+      .toolbar { display: none; }
+      .sheet { margin: 0; box-shadow: none; width: auto; min-height: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <span>Printable demo bill — fictional Stadtwerke Demo</span>
+    <button type="button" onclick="window.print()">Print this bill</button>
+  </div>
+  <article class="sheet">
+    <div class="brand">
+      <div>
+        <h1>Stadtwerke Demo</h1>
+        <p class="muted">Energie für Wien · Kundenservice</p>
+      </div>
+      <div>
+        <p><strong>Invoice</strong></p>
+        <p>No. SWD-2026-184392</p>
+        <p>Date: 10 December 2026</p>
+      </div>
+    </div>
+
+    <p>Maria Huber<br>Lindengasse 18/7<br>1070 Wien</p>
+
+    <h2>Electricity bill, November 2026</h2>
+    <p>Meter point AT001000000000000000123456789 · Lindengasse 18/7</p>
+    <table>
+      <thead>
+        <tr><th>Item</th><th class="num">Amount</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Electricity usage 214 kWh</td><td class="num">€ 62,06</td></tr>
+        <tr><td>Grid fee</td><td class="num">€ 18,40</td></tr>
+        <tr><td>Taxes and levies</td><td class="num">€ 6,94</td></tr>
+        <tr><td><strong>Total due</strong></td><td class="num"><strong>€ 87,40</strong></td></tr>
+      </tbody>
+    </table>
+
+    <div class="pay">
+      <p>Please pay by <strong>28 December 2026</strong>.</p>
+      <p>Recipient: <strong>Stadtwerke Demo GmbH</strong></p>
+      <p class="iban">IBAN: <strong>AT79 2011 1000 1234 5678</strong></p>
+      <p>BIC: DEMOATWW (fictional)</p>
+      <p class="amount">Amount: <strong>€ 87,40</strong></p>
+      <p>Reference: <strong>SWD-2026-184392</strong></p>
+    </div>
+
+    <p class="foot">
+      Stadtwerke Demo is a made-up energy company for the Enkl demonstration.
+      This is not a real invoice. Please do not transfer money to this IBAN.
+    </p>
+  </article>
+</body>
+</html>

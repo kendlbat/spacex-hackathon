@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sonnenbank Online Banking — DEMO</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #e8eef5;
+      color: #122033;
+      font-size: 22px;
+      line-height: 1.35;
+    }
+    .demo-ribbon {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: #f5b400;
+      color: #1a1208;
+      text-align: center;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      padding: 0.55rem 1rem;
+      font-size: 1.15rem;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding: 1.1rem 1.6rem;
+      background: #0b3a6e;
+      color: #fff;
+    }
+    .brand { font-size: 1.8rem; font-weight: 800; }
+    .brand span { color: #f5b400; }
+    nav { display: flex; gap: 0.7rem; }
+    nav button {
+      font: inherit;
+      font-weight: 700;
+      border: 0;
+      border-radius: 10px;
+      padding: 0.7rem 1.1rem;
+      background: #174e8c;
+      color: #fff;
+      cursor: pointer;
+    }
+    nav button.active { background: #f5b400; color: #1a1208; }
+    main { max-width: 52rem; margin: 1.4rem auto 3rem; padding: 0 1.2rem; }
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 1.4rem 1.5rem;
+      box-shadow: 0 8px 24px rgba(11, 58, 110, 0.08);
+      margin-bottom: 1.1rem;
+    }
+    h1 { font-size: 1.9rem; margin-bottom: 0.4rem; }
+    .muted { color: #4a5b70; }
+    .balance { font-size: 2.4rem; font-weight: 800; margin: 0.6rem 0 0.2rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 0.8rem; }
+    th, td { text-align: left; padding: 0.7rem 0.3rem; border-bottom: 1px solid #d7e0ea; }
+    td.amt { text-align: right; font-weight: 700; }
+    label { display: block; font-weight: 700; margin: 1rem 0 0.35rem; }
+    input {
+      width: 100%;
+      font: inherit;
+      padding: 0.75rem 0.85rem;
+      border: 3px solid #0b3a6e;
+      border-radius: 10px;
+    }
+    .actions { display: flex; gap: 0.8rem; margin-top: 1.3rem; flex-wrap: wrap; }
+    .btn {
+      font: inherit;
+      font-weight: 800;
+      border: 0;
+      border-radius: 12px;
+      padding: 0.85rem 1.3rem;
+      cursor: pointer;
+    }
+    .btn-primary { background: #0b3a6e; color: #fff; }
+    .btn-gold { background: #f5b400; color: #1a1208; }
+    .btn-ghost { background: #d7e0ea; color: #122033; }
+    .error {
+      display: none;
+      margin-top: 0.9rem;
+      padding: 0.8rem 1rem;
+      background: #fde8e8;
+      color: #8a1c1c;
+      border: 2px solid #c41e3a;
+      border-radius: 10px;
+      font-weight: 700;
+    }
+    .error.show { display: block; }
+    .summary { display: grid; gap: 0.55rem; margin: 1rem 0; }
+    .summary div { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px solid #d7e0ea; padding-bottom: 0.4rem; }
+    .ok { color: #0d6b3d; font-weight: 800; font-size: 1.5rem; }
+    .hidden { display: none; }
+    footer { text-align: center; color: #4a5b70; padding: 0 1rem 2rem; font-size: 1rem; }
+  </style>
+</head>
+<body>
+  <div class="demo-ribbon">DEMO — fictional Sonnenbank, not a real bank</div>
+  <header>
+    <p class="brand">Sonnen<span>bank</span></p>
+    <nav>
+      <button type="button" id="nav-overview" class="active">Account overview</button>
+      <button type="button" id="nav-transfer">New transfer</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="view-overview" class="card">
+      <h1>Good afternoon, Maria Huber</h1>
+      <p class="muted">Giro account · AT12 2011 1000 8765 4321</p>
+      <p class="balance">€ 2,418.55</p>
+      <p class="muted">Available today</p>
+      <table>
+        <thead><tr><th>Date</th><th>Text</th><th>Amount</th></tr></thead>
+        <tbody>
+          <tr><td>16 Dec</td><td>Pension credit</td><td class="amt">+ € 1,640.00</td></tr>
+          <tr><td>12 Dec</td><td>Pharmacy Mariahilf</td><td class="amt">− € 18.40</td></tr>
+          <tr><td>08 Dec</td><td>Spar supermarket</td><td class="amt">− € 42.17</td></tr>
+        </tbody>
+      </table>
+      <div class="actions">
+        <button type="button" class="btn btn-gold" id="start-transfer">New transfer</button>
+      </div>
+    </section>
+
+    <section id="view-form" class="card hidden">
+      <h1>New transfer</h1>
+      <p class="muted">Fill in the details from your bill. Nothing is sent from this demo page.</p>
+      <form id="transfer-form" autocomplete="off">
+        <label for="recipient">Recipient</label>
+        <input id="recipient" name="recipient" required>
+        <label for="iban">IBAN</label>
+        <input id="iban" name="iban" required spellcheck="false">
+        <label for="amount">Amount in euro</label>
+        <input id="amount" name="amount" required inputmode="decimal">
+        <label for="reference">Reference</label>
+        <input id="reference" name="reference" required>
+        <p id="form-error" class="error" role="alert"></p>
+        <div class="actions">
+          <button type="submit" class="btn btn-primary" id="check-button">Check</button>
+          <button type="button" class="btn btn-ghost" id="cancel-form">Back to overview</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="view-check" class="card hidden">
+      <h1>Please check this transfer</h1>
+      <p class="muted">Read the details. Then enter the demo TAN and confirm yourself.</p>
+      <div class="summary">
+        <div><span>Recipient</span><strong id="sum-recipient"></strong></div>
+        <div><span>IBAN</span><strong id="sum-iban"></strong></div>
+        <div><span>Amount</span><strong id="sum-amount"></strong></div>
+        <div><span>Reference</span><strong id="sum-reference"></strong></div>
+      </div>
+      <label for="tan">TAN (demo: any 6 digits)</label>
+      <input id="tan" name="tan" inputmode="numeric" maxlength="6" autocomplete="off">
+      <p id="tan-error" class="error" role="alert"></p>
+      <div class="actions">
+        <button type="button" class="btn btn-gold" id="confirm-button">Confirm</button>
+        <button type="button" class="btn btn-ghost" id="edit-transfer">Change details</button>
+      </div>
+    </section>
+
+    <section id="view-done" class="card hidden">
+      <p class="ok">Payment confirmed in this demo.</p>
+      <h1>Thank you</h1>
+      <p class="muted">No money was moved. This Sonnenbank page is fictional.</p>
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="done-overview">Back to overview</button>
+      </div>
+    </section>
+  </main>
+  <footer>Sonnenbank is a made-up bank for the Enkl demo. No data leaves this page.</footer>
+
+  <script>
+    const views = ["overview", "form", "check", "done"];
+    const state = { recipient: "", iban: "", amount: "", reference: "" };
+
+    function show(name) {
+      for (const v of views) {
+        document.getElementById("view-" + v).classList.toggle("hidden", v !== name);
+      }
+      document.getElementById("nav-overview").classList.toggle("active", name === "overview" || name === "done");
+      document.getElementById("nav-transfer").classList.toggle("active", name === "form" || name === "check");
+    }
+
+    function normalizeIban(raw) {
+      return String(raw || "").replace(/\s+/g, "").toUpperCase();
+    }
+
+    function ibanOk(raw) {
+      const iban = normalizeIban(raw);
+      if (!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(iban)) return false;
+      if (iban.startsWith("AT") && iban.length !== 20) return false;
+      const rearranged = iban.slice(4) + iban.slice(0, 4);
+      const expanded = rearranged.replace(/[A-Z]/g, (c) => String(c.charCodeAt(0) - 55));
+      let rest = 0;
+      for (const ch of expanded) rest = (rest * 10 + Number(ch)) % 97;
+      return rest === 1;
+    }
+
+    function parseAmount(raw) {
+      const n = Number(String(raw || "").replace(/\s/g, "").replace(",", "."));
+      return Number.isFinite(n) && n > 0 ? n : null;
+    }
+
+    function formatIban(raw) {
+      return normalizeIban(raw).replace(/(.{4})/g, "$1 ").trim();
+    }
+
+    function formatAmount(n) {
+      return "€ " + n.toFixed(2).replace(".", ",");
+    }
+
+    function setError(id, msg) {
+      const el = document.getElementById(id);
+      el.textContent = msg || "";
+      el.classList.toggle("show", Boolean(msg));
+    }
+
+    document.getElementById("nav-overview").onclick = () => show("overview");
+    document.getElementById("nav-transfer").onclick = () => show("form");
+    document.getElementById("start-transfer").onclick = () => show("form");
+    document.getElementById("cancel-form").onclick = () => show("overview");
+    document.getElementById("edit-transfer").onclick = () => show("form");
+    document.getElementById("done-overview").onclick = () => show("overview");
+
+    document.getElementById("transfer-form").onsubmit = (e) => {
+      e.preventDefault();
+      const recipient = document.getElementById("recipient").value.trim();
+      const iban = document.getElementById("iban").value.trim();
+      const amount = parseAmount(document.getElementById("amount").value);
+      const reference = document.getElementById("reference").value.trim();
+      if (!recipient || !reference) {
+        setError("form-error", "Please fill in every field.");
+        return;
+      }
+      if (!ibanOk(iban)) {
+        setError("form-error", "This IBAN does not look right. Please check each digit and try again.");
+        return;
+      }
+      if (amount == null) {
+        setError("form-error", "Please enter a valid amount, for example 87,40.");
+        return;
+      }
+      setError("form-error", "");
+      state.recipient = recipient;
+      state.iban = formatIban(iban);
+      state.amount = formatAmount(amount);
+      state.reference = reference;
+      document.getElementById("sum-recipient").textContent = state.recipient;
+      document.getElementById("sum-iban").textContent = state.iban;
+      document.getElementById("sum-amount").textContent = state.amount;
+      document.getElementById("sum-reference").textContent = state.reference;
+      document.getElementById("tan").value = "";
+      setError("tan-error", "");
+      show("check");
+    };
+
+    document.getElementById("confirm-button").onclick = () => {
+      const tan = document.getElementById("tan").value.trim();
+      if (!/^\d{6}$/.test(tan)) {
+        setError("tan-error", "Please enter the 6-digit TAN. In this demo any 6 digits work.");
+        return;
+      }
+      setError("tan-error", "");
+      show("done");
+    };
+
+    window.ibanOk = ibanOk;
+  </script>
+</body>
+</html>

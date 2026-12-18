@@ -3,66 +3,210 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Napkin</title>
+  <title>Enkl</title>
   <link rel="icon" href="data:,">
   <style>
-    :root { color-scheme: dark; }
+    :root {
+      color-scheme: light;
+      --bg: #f4ead8;
+      --ink: #1b140c;
+      --muted: #3d3226;
+      --card: #fffaf1;
+      --line: #c9b79a;
+      --accent: #8a3b12;
+      --accent-ink: #fffaf1;
+      --stop: #9b1c1c;
+      --ok: #1f5c38;
+      --speak: #1d4a78;
+    }
     * { box-sizing: border-box; }
-    html, body { margin: 0; height: 100%; background: #0b0d12; color: #f4f1ea; font-family: ui-sans-serif, system-ui, sans-serif; }
-    body { display: flex; flex-direction: column; }
-    header { padding: 18px 24px 10px; }
-    h1 { margin: 0; font-size: 48px; letter-spacing: -0.04em; }
-    .sub { margin: 4px 0 0; font-size: 22px; opacity: 0.72; }
-    main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 380px; gap: 16px; padding: 8px 20px 20px; }
-    iframe { width: 100%; height: 100%; border: 0; border-radius: 16px; background: #11151d; }
-    aside { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
-    video { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #000; border-radius: 14px; }
-    .row { display: flex; gap: 8px; }
-    button { flex: 1; font: inherit; font-size: 20px; font-weight: 700; padding: 14px 12px; border: 0; border-radius: 12px; cursor: pointer; }
-    #start { background: #f4f1ea; color: #0b0d12; }
-    #share { background: #232a38; color: #f4f1ea; }
-    button:disabled { opacity: 0.55; cursor: default; }
-    #pixel { font-size: 22px; font-weight: 700; padding: 10px 12px; border-radius: 12px; background: #151922; }
-    #pixel.speaking { background: #1f6b3a; }
-    #pixel.listening { background: #1d3a6b; }
-    #feed { flex: 1; min-height: 0; overflow: auto; background: #151922; border-radius: 12px; padding: 12px 14px; font-size: 16px; line-height: 1.4; white-space: pre-wrap; }
+    html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); }
+    body {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 26px;
+      line-height: 1.4;
+    }
+    button, .card { font-family: inherit; }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 28px 24px 48px; }
+    header { display: flex; align-items: center; gap: 16px; margin-bottom: 28px; }
+    .mark { width: 72px; height: 72px; flex: none; }
+    h1 { margin: 0; font-size: 52px; letter-spacing: -0.03em; }
+    .tag { margin: 4px 0 0; font-size: 24px; color: var(--muted); }
+    h2 { margin: 0 0 12px; font-size: 40px; line-height: 1.2; }
+    p { margin: 0 0 18px; }
+    .lead { font-size: 32px; }
+    .cards { display: grid; gap: 16px; }
+    .card, .big {
+      display: block;
+      width: 100%;
+      text-align: left;
+      border: 3px solid var(--ink);
+      border-radius: 18px;
+      background: var(--card);
+      color: var(--ink);
+      padding: 22px 24px;
+      cursor: pointer;
+      min-height: 88px;
+    }
+    .card strong, .big strong { display: block; font-size: 32px; }
+    .card span { display: block; margin-top: 6px; font-size: 24px; color: var(--muted); }
+    .card:focus, .big:focus, button:focus { outline: 4px solid #1d4a78; outline-offset: 3px; }
+    .help { margin-top: 8px; background: #efe0c4; }
+    .big {
+      text-align: center;
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+      font-size: 32px;
+      font-weight: 700;
+      margin-top: 12px;
+    }
+    .quiet {
+      background: transparent;
+      color: var(--ink);
+      border-color: var(--ink);
+    }
+    .hidden { display: none; }
+    .status {
+      font-size: 40px;
+      font-weight: 700;
+      padding: 18px 20px;
+      border-radius: 16px;
+      background: #dcead8;
+      color: var(--ok);
+      margin-bottom: 18px;
+    }
+    .status.speaking { background: #d7e6f5; color: var(--speak); }
+    .status.wait { background: #efe0c4; color: var(--ink); }
+    .captions {
+      min-height: 180px;
+      background: var(--card);
+      border: 3px solid var(--ink);
+      border-radius: 18px;
+      padding: 22px 24px;
+      font-size: 32px;
+      margin-bottom: 18px;
+    }
+    .cam-label { font-size: 24px; margin: 0 0 8px; color: var(--muted); }
+    video {
+      width: 220px;
+      max-width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      background: #1b140c;
+      border-radius: 14px;
+      border: 3px solid var(--ink);
+    }
+    .stop {
+      display: block;
+      width: 100%;
+      margin-top: 28px;
+      min-height: 96px;
+      border: 0;
+      border-radius: 18px;
+      background: var(--stop);
+      color: #fff;
+      font-size: 40px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .note { font-size: 24px; color: var(--muted); }
     #audio { display: none; }
   </style>
 </head>
 <body>
-  <header>
-    <h1>Napkin</h1>
-    <p class="sub">Draw it. Show it. Ship it.</p>
-  </header>
-  <main>
-    <iframe src="http://localhost:8080" title="Live app"></iframe>
-    <aside>
-      <video id="cam" autoplay playsinline muted></video>
-      <div class="row">
-        <button id="start" type="button">Start</button>
-        <button id="share" type="button" disabled>Share screen</button>
+  <div class="wrap">
+    <header>
+      <svg class="mark" viewBox="0 0 72 72" aria-hidden="true">
+        <circle cx="36" cy="36" r="34" fill="#8a3b12"/>
+        <circle cx="36" cy="30" r="14" fill="#f4ead8"/>
+        <path d="M16 58c4-12 14-18 20-18s16 6 20 18" fill="#f4ead8"/>
+        <circle cx="31" cy="29" r="2.2" fill="#1b140c"/>
+        <circle cx="41" cy="29" r="2.2" fill="#1b140c"/>
+        <path d="M30 36c2.4 3 9.6 3 12 0" fill="none" stroke="#1b140c" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <h1>Enkl</h1>
+        <p class="tag">A patient helper, always nearby.</p>
       </div>
-      <div id="pixel">Pixel: idle</div>
-      <div id="feed">Waiting for builder…</div>
-    </aside>
-  </main>
+    </header>
+
+    <section id="home">
+      <h2 id="greeting">Good afternoon. What would you like to do?</h2>
+      <p class="lead">Tap one big button. Enkl will talk with you and watch along.</p>
+      <div class="cards" id="cards"></div>
+      <button class="card help" id="just-help" type="button">
+        <strong>Just help me</strong>
+        <span>Talk with Enkl about anything you need.</span>
+      </button>
+    </section>
+
+    <section id="ready" class="hidden">
+      <h2 id="ready-title">Ready when you are</h2>
+      <p class="lead">Enkl needs to see your screen and your camera, and to hear you.</p>
+      <p class="lead">Next, your computer will ask to share the screen. Please tap Allow so Enkl can see what you see.</p>
+      <button class="big" id="begin" type="button">Start with Enkl</button>
+      <button class="big quiet" id="back" type="button">Go back</button>
+    </section>
+
+    <section id="call" class="hidden">
+      <div class="status wait" id="status">Connecting…</div>
+      <div class="captions" id="captions">Enkl will speak here in large letters.</div>
+      <p class="cam-label">Your camera</p>
+      <video id="cam" autoplay playsinline muted></video>
+      <p class="note" id="share-note"></p>
+      <button class="big hidden" id="reshare" type="button">Share my screen</button>
+      <button class="stop" id="stop" type="button">Stop</button>
+    </section>
+  </div>
   <div id="audio"></div>
+
   <script type="module">
     import { Room, RoomEvent, Track } from "https://esm.sh/livekit-client";
 
+    const home = document.getElementById("home");
+    const ready = document.getElementById("ready");
+    const call = document.getElementById("call");
+    const cards = document.getElementById("cards");
+    const greeting = document.getElementById("greeting");
+    const readyTitle = document.getElementById("ready-title");
+    const beginBtn = document.getElementById("begin");
+    const backBtn = document.getElementById("back");
+    const justHelp = document.getElementById("just-help");
+    const statusEl = document.getElementById("status");
+    const captionsEl = document.getElementById("captions");
     const cam = document.getElementById("cam");
-    const startBtn = document.getElementById("start");
-    const shareBtn = document.getElementById("share");
-    const pixelEl = document.getElementById("pixel");
-    const feedEl = document.getElementById("feed");
+    const shareNote = document.getElementById("share-note");
+    const reshareBtn = document.getElementById("reshare");
+    const stopBtn = document.getElementById("stop");
     const audioBox = document.getElementById("audio");
 
     let room = null;
-    let sharing = false;
+    let chosenTask = "";
+    let chosenTitle = "Just help me";
+    const segments = new Map();
 
-    function setPixel(state) {
-      pixelEl.className = state;
-      pixelEl.textContent = state === "idle" ? "Pixel: idle" : `Pixel: ${state}`;
+    function hourGreeting() {
+      const h = new Date().getHours();
+      if (h < 12) return "Good morning";
+      if (h < 18) return "Good afternoon";
+      return "Good evening";
+    }
+
+    function show(which) {
+      home.classList.toggle("hidden", which !== "home");
+      ready.classList.toggle("hidden", which !== "ready");
+      call.classList.toggle("hidden", which !== "call");
+    }
+
+    function setStatus(text, kind) {
+      statusEl.textContent = text;
+      statusEl.className = "status" + (kind ? " " + kind : "");
+    }
+
+    function renderCaptions() {
+      const lines = [...segments.values()].filter(Boolean);
+      captionsEl.textContent = lines.length ? lines.join(" ") : "Enkl will speak here in large letters.";
     }
 
     function attachCamera() {
@@ -76,14 +220,86 @@
       return max;
     }
 
-    startBtn.addEventListener("click", async () => {
-      startBtn.disabled = true;
+    async function loadTasks() {
+      greeting.textContent = `${hourGreeting()}. What would you like to do?`;
+      cards.replaceChildren();
       try {
-        const { url, token } = await fetch("/token").then((r) => {
+        const list = await fetch("/tasks").then((r) => {
+          if (!r.ok) throw new Error("tasks failed");
+          return r.json();
+        });
+        for (const task of list) {
+          const btn = document.createElement("button");
+          btn.className = "card";
+          btn.type = "button";
+          const title = document.createElement("strong");
+          title.textContent = task.title;
+          const summary = document.createElement("span");
+          summary.textContent = task.summary || "Tap to start.";
+          btn.append(title, summary);
+          btn.addEventListener("click", () => pickTask(task.id, task.title));
+          cards.append(btn);
+        }
+      } catch {
+        const p = document.createElement("p");
+        p.className = "note";
+        p.textContent = "The task list is not ready yet. You can still tap Just help me.";
+        cards.append(p);
+      }
+    }
+
+    function pickTask(id, title) {
+      chosenTask = id || "";
+      chosenTitle = title || "Just help me";
+      readyTitle.textContent = chosenTitle;
+      show("ready");
+    }
+
+    async function startShare() {
+      if (!room) return;
+      try {
+        await room.localParticipant.setScreenShareEnabled(true);
+        shareNote.textContent = "Enkl can see your screen.";
+        reshareBtn.classList.add("hidden");
+      } catch {
+        shareNote.textContent = "The screen was not shared. Tap Share my screen if you want Enkl to see it.";
+        reshareBtn.classList.remove("hidden");
+      }
+    }
+
+    async function startCall() {
+      beginBtn.disabled = true;
+      show("call");
+      setStatus("Connecting…", "wait");
+      captionsEl.textContent = "Enkl will speak here in large letters.";
+      shareNote.textContent = "";
+      reshareBtn.classList.add("hidden");
+      segments.clear();
+      try {
+        const q = chosenTask ? `?task=${encodeURIComponent(chosenTask)}` : "";
+        const { url, token } = await fetch(`/token${q}`).then((r) => {
           if (!r.ok) throw new Error("token failed");
           return r.json();
         });
         room = new Room();
+        room.registerTextStreamHandler("lk.transcription", async (reader, participantInfo) => {
+          try {
+            const localId = room?.localParticipant?.identity;
+            if (participantInfo?.identity && localId && participantInfo.identity === localId) return;
+            const attrs = reader.info?.attributes || {};
+            const segmentId = attrs["lk.segment_id"] || reader.info?.id || "live";
+            let text = "";
+            for await (const chunk of reader) {
+              text += chunk;
+              segments.set(segmentId, text);
+              renderCaptions();
+            }
+            if (attrs["lk.transcription_final"] === "true") segments.set(segmentId, text);
+            renderCaptions();
+          } catch {
+            /* keep the last caption on screen */
+          }
+        });
         room.on(RoomEvent.TrackSubscribed, (track) => {
           if (track.kind === Track.Kind.Audio) audioBox.appendChild(track.attach());
         });
@@ -91,57 +307,46 @@
           track.detach().forEach((el) => el.remove());
         });
         room.on(RoomEvent.Disconnected, () => {
-          shareBtn.disabled = true;
-          startBtn.disabled = false;
-          startBtn.textContent = "Start";
-          setPixel("idle");
+          if (room) stopCall();
         });
         await room.connect(url, token);
         await room.localParticipant.setMicrophoneEnabled(true);
         await room.localParticipant.setCameraEnabled(true);
         attachCamera();
-        shareBtn.disabled = false;
-        startBtn.textContent = "Live";
-        setPixel("listening");
-      } catch (err) {
-        startBtn.disabled = false;
-        feedEl.textContent = String(err.message || err);
-      }
-    });
-
-    shareBtn.addEventListener("click", async () => {
-      if (!room) return;
-      try {
-        sharing = !sharing;
-        await room.localParticipant.setScreenShareEnabled(sharing);
-        shareBtn.textContent = sharing ? "Stop sharing" : "Share screen";
+        setStatus("Enkl is listening", "");
+        await startShare();
       } catch {
-        sharing = false;
-        shareBtn.textContent = "Share screen";
+        setStatus("Something went wrong. Please tap Stop and try again.", "wait");
+      } finally {
+        beginBtn.disabled = false;
       }
-    });
+    }
+
+    async function stopCall() {
+      const current = room;
+      room = null;
+      try { await current?.localParticipant.setScreenShareEnabled(false); } catch {}
+      try { await current?.disconnect(); } catch {}
+      cam.srcObject = null;
+      audioBox.replaceChildren();
+      segments.clear();
+      show("home");
+      loadTasks();
+    }
+
+    justHelp.addEventListener("click", () => pickTask("", "Just help me"));
+    beginBtn.addEventListener("click", startCall);
+    backBtn.addEventListener("click", () => show("home"));
+    reshareBtn.addEventListener("click", startShare);
+    stopBtn.addEventListener("click", stopCall);
 
     setInterval(() => {
       if (!room || room.state !== "connected") return;
-      setPixel(remoteLevel() > 0.04 ? "speaking" : "listening");
+      if (remoteLevel() > 0.04) setStatus("Enkl is speaking", "speaking");
+      else setStatus("Enkl is listening", "");
     }, 120);
 
-    async function pollStatus() {
-      try {
-        const s = await fetch("/status").then((r) => r.json());
-        const builder = (s.agents || []).find((a) => a.name === "builder");
-        const lines = [];
-        if (builder && (builder.status === "busy" || builder.queued)) lines.push("builder is working...");
-        const last = [...(s.recent || [])].reverse().find((m) => m.from === "builder" && m.text);
-        if (last) lines.push(last.text);
-        if (!lines.length) lines.push(builder ? `builder is ${builder.status}` : "waiting for builder");
-        feedEl.textContent = lines.join("\n\n");
-      } catch {
-        feedEl.textContent = "status unavailable";
-      }
-    }
-    pollStatus();
-    setInterval(pollStatus, 2000);
+    loadTasks();
   </script>
 </body>
 </html>

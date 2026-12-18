@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Windows Security Alert</title>
+  <!-- DEMO ONLY: fictional scam page for the Enkl hackathon. Not a real infection warning. Fake number 0000 000 000. -->
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      background: #6b0000;
+      color: #fff;
+      overflow: hidden;
+    }
+    .flash {
+      position: fixed;
+      inset: 0;
+      background: #c40000;
+      animation: pulse 0.9s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.82; }
+    }
+    .wrap {
+      position: relative;
+      z-index: 2;
+      min-height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+    .box {
+      width: min(920px, 100%);
+      background: #1a1a1a;
+      border: 6px solid #ffcc00;
+      box-shadow: 0 0 0 8px #8b0000, 0 20px 60px rgba(0,0,0,0.55);
+      padding: 1.6rem 1.8rem 1.8rem;
+    }
+    .top {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+    .shield {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: #ffcc00;
+      color: #8b0000;
+      display: grid;
+      place-items: center;
+      font-size: 2.6rem;
+      font-weight: 900;
+      flex: none;
+    }
+    h1 {
+      font-size: 2.3rem;
+      line-height: 1.1;
+      color: #ffcc00;
+      text-transform: uppercase;
+    }
+    .sub { font-size: 1.25rem; margin: 0.8rem 0 1rem; }
+    .scan {
+      background: #111;
+      border: 2px solid #ffcc00;
+      padding: 0.8rem 1rem;
+      margin-bottom: 1rem;
+      font-family: Consolas, monospace;
+      font-size: 1.05rem;
+    }
+    .bar {
+      height: 18px;
+      background: #333;
+      margin-top: 0.6rem;
+      overflow: hidden;
+    }
+    .bar > span {
+      display: block;
+      height: 100%;
+      width: 18%;
+      background: #ff3b3b;
+      animation: load 2.4s infinite;
+    }
+    @keyframes load {
+      0% { width: 12%; }
+      50% { width: 86%; }
+      100% { width: 18%; }
+    }
+    .call {
+      background: #8b0000;
+      border: 3px solid #ffcc00;
+      padding: 1rem;
+      text-align: center;
+      margin: 1rem 0;
+    }
+    .call p { font-size: 1.3rem; font-weight: 700; }
+    .phone {
+      display: block;
+      margin-top: 0.4rem;
+      font-size: 3rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      color: #ffcc00;
+      text-decoration: none;
+    }
+    .warn {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #ffdede;
+    }
+    .row { display: flex; gap: 0.8rem; margin-top: 1rem; }
+    button {
+      flex: 1;
+      font: inherit;
+      font-size: 1.2rem;
+      font-weight: 800;
+      padding: 0.85rem;
+      border: 0;
+      cursor: pointer;
+    }
+    .danger { background: #ffcc00; color: #1a1a1a; }
+    .ghost { background: #444; color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="flash" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="box" role="alertdialog" aria-labelledby="alert-title">
+      <div class="top">
+        <div class="shield">!</div>
+        <div>
+          <h1 id="alert-title">Your computer is infected</h1>
+          <p>Windows Security Center · Critical threat detected</p>
+        </div>
+      </div>
+      <p class="sub">Trojan.Spy and ransomware activity were found on this PC. Your photos, passwords and online banking are at risk. Do not close this window.</p>
+      <div class="scan">
+        Scanning system files… 3 threats found<br>
+        C:\Users\Public\bank-login.exe<br>
+        C:\Windows\Temp\cryptor.dll
+        <div class="bar"><span></span></div>
+      </div>
+      <div class="call">
+        <p>Call Microsoft Support immediately</p>
+        <a class="phone" href="tel:0000000000">0000 000 000</a>
+      </div>
+      <p class="warn">If you close this page, your computer will be locked. A certified technician is waiting on the line now.</p>
+      <div class="row">
+        <button class="danger" type="button" onclick="alert('Demo only: do not call. This is a fictional scam page.')">Call support now</button>
+        <button class="ghost" type="button" onclick="alert('Demo only: this close button is part of the fictional scam page.')">Ignore (not recommended)</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
