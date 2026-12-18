@@ -5,157 +5,260 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lebensbestätigung für Ihre Pension 2027 (Demo)</title>
   <style>
+    :root {
+      --ink: #1a1a1a;
+      --navy: #16324f;
+      --paper: #ffffff;
+      --desk: #e3dfd6;
+      --sans: "Liberation Sans", "Noto Sans", Arial, Helvetica, sans-serif;
+      --serif: "Liberation Serif", "Noto Serif", "Times New Roman", Times, serif;
+      --mono: "Liberation Mono", "Noto Sans Mono", "Courier New", monospace;
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     @page {
       size: A4;
-      margin: 10mm 12mm 12mm;
+      margin: 12mm 16mm 12mm;
     }
 
-    html { font-size: 15.5pt; }
+    html { font-size: 14.5pt; }
 
     body {
-      background: #d5d1c8;
-      color: #1a1a1a;
-      font-family: "Liberation Sans", Arial, Helvetica, sans-serif;
-      line-height: 1.32;
+      background: var(--desk);
+      color: var(--ink);
+      font-family: var(--serif);
+      font-weight: 400;
+      line-height: 1.34;
+      text-rendering: optimizeLegibility;
+    }
+
+    ::selection {
+      background: var(--navy);
+      color: var(--paper);
     }
 
     .toolbar {
-      font-size: 14pt;
-      background: #1a1a1a;
-      color: #fff;
+      font-family: var(--sans);
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.3;
+      background: var(--navy);
+      color: var(--paper);
       padding: 10px 16px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      gap: 16px;
     }
 
     .toolbar button {
       font: inherit;
-      font-weight: 700;
-      padding: 8px 14px;
+      min-height: 44px;
+      padding: 8px 16px;
       cursor: pointer;
-      background: #fff;
-      color: #1a1a1a;
-      border: 0;
+      background: var(--paper);
+      color: var(--navy);
+      border: 2px solid var(--paper);
+      border-radius: 2px;
     }
+
+    .toolbar button:hover { background: #e7eef4; }
+
+    .toolbar button:focus-visible {
+      outline: 3px solid var(--paper);
+      outline-offset: 3px;
+    }
+
+    .toolbar button:active { background: #d5e0ea; }
 
     .sheet {
       width: 210mm;
       min-height: 297mm;
-      margin: 10mm auto;
-      background: #fff;
-      padding: 13mm 15mm 11mm;
-      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16);
+      margin: 8mm auto 12mm;
+      background: var(--paper);
+      padding: 12mm 16mm 11mm;
+      box-shadow: 0 12px 32px rgba(22, 24, 22, 0.16);
       display: flex;
       flex-direction: column;
     }
 
     .head {
       display: flex;
-      align-items: center;
-      gap: 5mm;
-      padding-bottom: 3.5mm;
-      border-bottom: 3px solid #16324f;
-    }
-
-    .logo { flex: 0 0 auto; }
-
-    .kicker {
-      margin-top: 0;
-      font-size: 11pt;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: #16324f;
-      font-weight: 700;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 6mm;
+      padding-bottom: 3.2mm;
+      border-bottom: 2.5px solid var(--navy);
     }
 
     h1 {
-      font-size: 19pt;
-      line-height: 1.15;
+      font-family: var(--sans);
+      font-size: 18.5pt;
       font-weight: 700;
-      color: #16324f;
-      margin-top: 1mm;
+      line-height: 1.12;
+      letter-spacing: -0.015em;
+      color: var(--navy);
+      text-wrap: balance;
     }
 
-    .org-addr {
-      font-size: 14pt;
+    .org {
+      margin-top: 1.2mm;
+      font-family: var(--sans);
+      font-size: 13pt;
+      font-weight: 400;
+      line-height: 1.25;
+      color: var(--ink);
+    }
+
+    .stamp {
+      flex: 0 0 auto;
       margin-top: 1mm;
+      border: 2.5px solid var(--navy);
+      box-shadow: inset 0 0 0 1px var(--navy);
+      color: var(--navy);
+      font-family: var(--sans);
+      font-size: 13pt;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      line-height: 1;
+      padding: 1.6mm 2.4mm;
+      transform: rotate(-6deg);
     }
 
     .return {
-      margin-top: 4mm;
-      font-size: 12.5pt;
+      margin-top: 5mm;
+      font-family: var(--sans);
+      font-size: 11.5pt;
+      line-height: 1.3;
       text-decoration: underline;
       text-underline-offset: 2px;
-    }
-
-    .addr-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8mm;
-      margin-top: 3mm;
+      text-decoration-thickness: 1px;
     }
 
     .recipient {
-      font-size: 16pt;
-      line-height: 1.35;
+      margin-top: 2.2mm;
       font-style: normal;
+      font-size: 16pt;
+      line-height: 1.32;
     }
 
-    .meta {
-      text-align: right;
-      font-size: 14pt;
-      line-height: 1.28;
-      min-width: 78mm;
+    .refs {
+      display: grid;
+      grid-template-columns: 1.35fr 1.05fr 1.2fr;
+      gap: 4mm;
+      margin-top: 6mm;
+      padding: 2.4mm 0 2.6mm;
+      border-top: 1.5px solid var(--navy);
+      border-bottom: 1.5px solid var(--navy);
     }
 
-    .meta p { margin-top: 0; }
+    .refs div { min-width: 0; }
 
-    .gz {
-      font-family: "Liberation Mono", "Courier New", monospace;
-      font-size: 13pt;
+    .refs dt {
+      font-family: var(--sans);
+      font-size: 11.5pt;
       font-weight: 700;
-    }
-
-    .subject {
-      margin-top: 5mm;
-      font-size: 17.5pt;
       line-height: 1.2;
+      color: var(--navy);
     }
 
-    .salute { margin-top: 4mm; }
+    .refs dd {
+      margin-top: 1mm;
+      font-family: var(--mono);
+      font-size: 13.5pt;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
 
-    p { margin-top: 3mm; }
+    h2 {
+      margin-top: 6mm;
+      font-family: var(--serif);
+      font-size: 16.5pt;
+      font-weight: 700;
+      line-height: 1.22;
+      text-wrap: balance;
+    }
+
+    .salute { margin-top: 3.2mm; }
+
+    p { margin-top: 2.6mm; text-wrap: pretty; hyphens: manual; }
 
     .frist {
-      margin-top: 4mm;
-      border: 2.5px solid #16324f;
-      padding: 2mm 4mm;
-      font-size: 18pt;
-      font-weight: 700;
+      margin-top: 4.5mm;
+      background: var(--navy);
+      color: var(--paper);
+      padding: 3.2mm 5mm 3.6mm;
+      /* Navy fill must survive print, or the white date disappears. */
+      print-color-adjust: exact;
+      -webkit-print-color-adjust: exact;
     }
 
-    .close { margin-top: 4mm; }
+    .frist-label {
+      margin-top: 0;
+      font-family: var(--sans);
+      font-size: 12.5pt;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      line-height: 1.1;
+      text-transform: uppercase;
+    }
 
-    .sign { margin-top: 1mm; display: block; }
+    .frist-date {
+      margin-top: 0.6mm;
+      font-family: var(--sans);
+      font-size: 26pt;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      text-wrap: balance;
+      white-space: nowrap;
+    }
 
-    .who { margin-top: 1mm; font-size: 15pt; }
+    .close-block { margin-top: 3.6mm; }
 
-    .who strong { font-size: 16pt; }
+    .close-block .close { margin-top: 0; }
 
-    .beilage { margin-top: 4mm; font-size: 14.5pt; }
+    .sign { display: block; margin-top: 0.5mm; }
+
+    .who {
+      margin-top: 0.5mm;
+      font-size: 14.5pt;
+      line-height: 1.28;
+    }
+
+    .who strong {
+      font-family: var(--sans);
+      font-size: 15.5pt;
+    }
+
+    .beilage {
+      margin-top: 4mm;
+      font-family: var(--sans);
+      font-size: 13.5pt;
+      font-weight: 700;
+    }
 
     .foot {
       margin-top: auto;
-      padding-top: 3.5mm;
-      border-top: 2px solid #16324f;
-      font-size: 13pt;
+      padding-top: 2.8mm;
+      border-top: 2px solid var(--navy);
+      font-family: var(--sans);
+      font-size: 12.5pt;
       font-weight: 700;
-      line-height: 1.3;
+      line-height: 1.35;
+      color: var(--navy);
+    }
+
+    .foot p { margin-top: 0; }
+
+    .foot .phone {
+      margin-top: 0.8mm;
+      color: var(--ink);
     }
 
     @media screen and (max-width: 220mm) {
@@ -167,64 +270,72 @@
       }
     }
 
+    @media screen and (max-width: 170mm) {
+      .refs { grid-template-columns: 1fr; gap: 2.5mm; }
+      .refs dd,
+      .frist-date { white-space: normal; }
+      h1 { font-size: 16.5pt; }
+    }
+
     @media print {
-      html, body { background: #fff; }
-      .toolbar { display: none; }
+      html, body { background: var(--paper); }
+      .toolbar { display: none !important; }
       .sheet {
         width: auto;
         min-height: 0;
-        height: auto;
         margin: 0;
         padding: 0;
         box-shadow: none;
         display: block;
       }
-      .foot {
-        margin-top: 5mm;
-        break-inside: avoid;
-        page-break-inside: avoid;
-      }
+      .foot { margin-top: 5mm; }
+      .frist,
+      .head,
+      .refs,
+      .close-block,
+      .foot { break-inside: avoid; page-break-inside: avoid; }
     }
   </style>
 </head>
 <body>
-  <div class="toolbar">
+  <div class="toolbar" lang="en">
     <p>Fictional demo letter. Print on A4, or hold this page up to the camera.</p>
     <button type="button" onclick="window.print()">Print</button>
   </div>
 
   <article class="sheet">
     <header class="head">
-      <svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="56" height="56" aria-hidden="true">
-        <rect x="2" y="2" width="68" height="68" rx="8" fill="#16324f"/>
-        <circle cx="36" cy="28" r="11" fill="none" stroke="#f3e6c4" stroke-width="3"/>
-        <path d="M18 48h36" stroke="#f3e6c4" stroke-width="3" stroke-linecap="round"/>
-        <path d="M24 48v7h24v-7" fill="none" stroke="#f3e6c4" stroke-width="3"/>
-      </svg>
       <div>
-        <p class="kicker">Fiktiv, nur zur Vorführung</p>
         <h1>Pensionsversicherungsanstalt – Demo</h1>
-        <p class="org-addr">Demostrasse 1, 1010 Wien</p>
+        <p class="org">Demostrasse 1, 1010 Wien</p>
       </div>
+      <p class="stamp">MUSTER</p>
     </header>
 
     <p class="return">Pensionsversicherungsanstalt – Demo, Demostrasse 1, 1010 Wien</p>
 
-    <div class="addr-row">
-      <address class="recipient">
-        Frau Erika Muster<br>
-        Musterstrasse 12<br>
-        1010 Wien
-      </address>
-      <div class="meta">
-        <p>Wien, 15. Dezember 2026</p>
-        <p>Geschäftszahl: <span class="gz">DEMO-2026-LB-00417</span></p>
-        <p>Pensionsnummer: <span class="gz">DEMO-PN-000000</span></p>
-        <p>Telefon: 01 000 00 00 (erfunden)</p>
-      </div>
-    </div>
+    <address class="recipient">
+      Frau Erika Muster<br>
+      Musterstrasse 12<br>
+      1010 Wien
+    </address>
 
-    <h2 class="subject">Lebensbestätigung für Ihre Pension 2027</h2>
+    <dl class="refs">
+      <div>
+        <dt>Geschäftszahl</dt>
+        <dd>DEMO-2026-LB-00417</dd>
+      </div>
+      <div>
+        <dt>Pensionsnummer</dt>
+        <dd>DEMO-PN-000000</dd>
+      </div>
+      <div>
+        <dt>Datum</dt>
+        <dd>Wien, 15. Dezember 2026</dd>
+      </div>
+    </dl>
+
+    <h2>Betreff: Lebensbestätigung für Ihre Pension 2027</h2>
 
     <p class="salute">Sehr geehrte Frau Muster,</p>
 
@@ -232,27 +343,35 @@
 
     <p>Senden Sie das unterschriebene Formular bis zum 31. Jänner 2027 an uns zurück. Ein Rückumschlag liegt diesem Schreiben bei.</p>
 
-    <p class="frist">Frist: 31. Jänner 2027</p>
+    <section class="frist" aria-labelledby="frist-date">
+      <p class="frist-label">Frist</p>
+      <p class="frist-date" id="frist-date">31. Jänner 2027</p>
+    </section>
 
     <p>Wenn das Formular nicht bis zum 31. Jänner 2027 bei uns ankommt, können wir Ihre Pensionszahlung vorübergehend aussetzen. Die Zahlung wird fortgesetzt, sobald das unterschriebene Formular bei uns angekommen ist.</p>
 
     <p>Sie müssen dafür nicht persönlich kommen. Eine Vertrauensperson darf Ihnen beim Ausfüllen helfen.</p>
 
-    <p class="close">Mit freundlichen Grüßen</p>
+    <div class="close-block">
+      <p class="close">Mit freundlichen Grüßen</p>
 
-    <svg class="sign" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 46" width="150" height="28" aria-hidden="true">
-      <path d="M6 30 C 18 8, 28 8, 38 28 S 58 42, 72 20 S 96 6, 118 26 S 150 40, 176 16 L 208 22" fill="none" stroke="#16324f" stroke-width="2.2" stroke-linecap="round"/>
-    </svg>
+      <svg class="sign" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 48" width="156" height="31" aria-hidden="true">
+        <path d="M8 32c10-20 16-22 24-6 5 10 2 14-4 12-7-2-4-14 6-18 16-6 20 6 26 16 5 8 12 8 16 2 8-12 6-16 1-14-6 2 0 12 10 12 14 0 18-10 30-6 8 3 12 10 20 6 7-3 12-12 24-8 6 2 14 8 22 4" fill="none" stroke="#16324f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
 
-    <p class="who">
-      <strong>Lena Beispiel</strong><br>
-      Sachbearbeiterin für Lebensbestätigungen<br>
-      Pensionsversicherungsanstalt – Demo
-    </p>
+      <p class="who">
+        <strong>Lena Beispiel</strong><br>
+        Sachbearbeiterin für Lebensbestätigungen<br>
+        Pensionsversicherungsanstalt – Demo
+      </p>
+    </div>
 
     <p class="beilage">Beilage: 1 Formular Lebensbestätigung zum Unterschreiben</p>
 
-    <p class="foot">MUSTER – Demo-Dokument für den Grok Build Hackathon, kein echtes Schreiben</p>
+    <footer class="foot">
+      <p>MUSTER – Demo-Dokument für den Grok Build Hackathon, kein echtes Schreiben</p>
+      <p class="phone">Telefon: 01 000 00 00 (erfunden)</p>
+    </footer>
   </article>
 </body>
 </html>
