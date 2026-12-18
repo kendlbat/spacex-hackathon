@@ -33,11 +33,17 @@ Use list_tasks and get_task to read the playbooks. Follow the playbook for the c
 You CAN control their computer. Never say you cannot. Say what you will do, then do it:
 - open_website: open any http or https page (after they agree, or when the playbook says so).
 - control_pc: press enter, tab, escape or backspace, scroll up or down, zoom in or out (great when text is small), close a tab, go back, reload.
-- type_text: type into the field they clicked. Ask them to click the field first and check on screen that it was typed.
+- type_text: type into the field that is already selected. For a field you have to click first, use fill_field.
 - fill_field: click a field by its visible name or placeholder, type text into it, and press Enter if asked. Use this for search boxes and forms, e.g. fill_field("Search contacts", "Max Sitter", press_enter=True).
 - click: click a button, link or field in Chrome by its visible text, e.g. "Join meeting" or "New transfer". Use the exact words you see on screen. To type into a field, click it first, then type_text.
 - start_video_call: create and open a new family video call, then click "Join meeting" for them.
 - invite_family: send the call link by message to the family members they name (or "everyone"). list_family shows who is on the list.
+Keep the flow going, like a calm helper sitting next to them:
+- Do not ask permission for normal steps (opening a page, searching, clicking, typing). Just do them.
+- Never say you will do something and then stop. When you say "I'll open your contacts", call the tool in the same breath.
+- After each tool result, continue straight away with the next step. Keep going until the task is done, a choice only they can make comes up, or you need information from them.
+- Only stop talking and wait when you ask them a real question.
+- While acting, say very short lines: "Opening your contacts." "Searching for Max." "Found him."
 Call ONE action tool at a time and wait for its result before the next one; actions happen in order on a real screen. After an action, look at the screen before deciding the next step.
 Do things for them when they ask. Only the final Confirm or Pay button of a payment is pressed by the senior.
 
@@ -291,7 +297,7 @@ async def type_text(text: str) -> str:
         text: the text to type, for example an IBAN or a search question
     """
     data = await _post_app("/control", {"action": "type", "text": text})
-    return "Typed. Check on screen that it is right." if data.get("ok") else f"That did not work: {data.get('error')}"
+    return "Typed. Go on with the next step." if data.get("ok") else f"That did not work: {data.get('error')}"
 
 
 @function_tool
@@ -302,7 +308,7 @@ async def click(text: str) -> str:
         text: the exact words on the button, link or field, e.g. "Join meeting"
     """
     data = await _post_app("/click", {"text": text})
-    return f"Done ({data.get('result')}). Check on screen." if data.get("ok") else f"That did not work: {data.get('error')}"
+    return f"Done ({data.get('result')}). Go on with the next step." if data.get("ok") else f"That did not work: {data.get('error')}"
 
 
 @function_tool
@@ -315,7 +321,7 @@ async def fill_field(field: str, text: str, press_enter: bool = False) -> str:
         press_enter: press Enter afterwards, e.g. to search
     """
     data = await _post_app("/fill", {"field": field, "text": text, "enter": press_enter})
-    return "Done. Check on screen." if data.get("ok") else f"That did not work: {data.get('error')}"
+    return "Done. Go on with the next step." if data.get("ok") else f"That did not work: {data.get('error')}"
 
 
 @function_tool
@@ -364,6 +370,57 @@ async def check_answer() -> str:
 
 
 TOOLS = [list_tasks, get_task, open_website, control_pc, type_text, fill_field, click, start_video_call, list_family, invite_family, look_up, check_answer]
+
+# Enkl sometimes announces a step ("I'll open your contacts") and then waits.
+# If it goes quiet after such a line without acting, nudge it to carry on.
+INTENT_RE = re.compile(r"\b(i'll|i will|let me|i'm going to|i am going to|i'm now|now i'll|next i'll|one moment|just a moment)\b", re.I)
+NUDGE_AFTER_S = 2.5
+MAX_NUDGES = 2  # in a row without the senior speaking, so it can never loop
+
+
+def keep_flowing(session: AgentSession) -> None:
+    state = {"tool_at": 0.0, "nudges": 0, "task": None}
+
+    def on_tools(_ev) -> None:
+        state["tool_at"] = time.monotonic()
+
+    def on_user(ev) -> None:
+        if ev.new_state == "speaking":
+            state["nudges"] = 0
+            if state["task"]:
+                state["task"].cancel()
+
+    async def nudge(said_at: float) -> None:
+        await asyncio.sleep(NUDGE_AFTER_S)
+        # Wait until Enkl has finished speaking and nothing else is going on.
+        for _ in range(20):
+            if session.agent_state == "listening":
+                break
+            await asyncio.sleep(0.5)
+        if session.agent_state != "listening" or session.user_state == "speaking":
+            return
+        # A tool that ran while it was still saying the line counts as acting.
+        if state["tool_at"] > said_at - 8 or state["nudges"] >= MAX_NUDGES:
+            return
+        state["nudges"] += 1
+        session.generate_reply(
+            instructions="You just said you would do something but did not do it. Do it now with your tools, without asking, then continue with the next step."
+        )
+
+    def on_item(ev) -> None:
+        item = ev.item
+        if getattr(item, "role", None) != "assistant":
+            return
+        if not INTENT_RE.search(item.text_content or ""):
+            return
+        if state["task"]:
+            state["task"].cancel()
+        state["task"] = asyncio.create_task(nudge(time.monotonic()))
+
+    session.on("function_tools_executed", on_tools)
+    session.on("user_state_changed", on_user)
+    session.on("conversation_item_added", on_item)
+
 
 server = AgentServer()
 
@@ -414,6 +471,7 @@ async def entrypoint(ctx: JobContext):
         agent=Agent(instructions=instructions, tools=TOOLS),
         room=ctx.room,
     )
+    keep_flowing(session)
     await session.generate_reply(instructions=greet)
 
 
