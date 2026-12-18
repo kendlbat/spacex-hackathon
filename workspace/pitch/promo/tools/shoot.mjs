@@ -35,7 +35,7 @@ const bars = [
   ["bar-read", "speaking", "Enkl is talking", "Stadtwerke Demo GmbH. 87 euros 40. Reference SWD-2026-184392. Is that right?"],
   ["bar-fill", "wait", "Filling in the transfer…", "I am filling in the transfer for you."],
   ["bar-tan", "speaking", "Enkl is talking", "Look at your screen. If it is right, type your TAN yourself and press Confirm."],
-  ["bar-scam", "speaking", "Enkl is talking", "Stop. That is a scam. Don't call that number. I am closing it for you."],
+  ["bar-scam", "speaking", "Enkl is talking", "This looks like a trick. Nothing bad has happened. Please don't call that number."],
   ["bar-ask", "wait", "Looking it up…", "Good question. One moment, I am looking it up."],
   ["bar-answer", "speaking", "Enkl is talking", "Sunday in Vienna: sunny, 4 degrees. A lovely day for a walk with Lukas."],
   ["bar-call", "speaking", "Enkl is talking", "I am calling Lukas for you now. Enjoy your call. Goodbye!"],
