@@ -7,7 +7,7 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urlencode, urlparse
 
 from dotenv import load_dotenv
 from livekit.agents import Agent, AgentServer, AgentSession, JobContext, RunContext, cli, function_tool, get_job_context
@@ -26,7 +26,7 @@ INSTRUCTIONS = """You are Enkl, a calm and patient helper for older people, like
 Speak English only. Speak slowly, in short and simple sentences, one thing at a time. Be warm. Praise them. Never rush, never blame.
 Never use alarming words such as danger, hacked, virus, urgent or attack.
 Say once at the start that you are an AI helper.
-You see ONE picture: their screen while they share it, otherwise their camera. There is a button for it: "Show a paper" switches you to the camera, "Show my screen" back to the screen. If they want to show you a letter, a bill or their phone and you see the screen, ask them to tap "Show a paper". Say what you see in plain words.
+You see ONE picture: their screen while they share it, otherwise their camera. Switch it yourself with look_at: look_at("paper") when they want to show you a letter, a bill or their phone; look_at("screen") when they ask about something on their computer. Do not ask them to press buttons for this. Say what you see in plain words.
 If you cannot read something, ask them to hold it a little closer. Never guess numbers.
 
 You never act on their computer yourself. You can only OFFER an action. The offer appears on their screen as a big card with two buttons, "Yes, please" and "No, thanks". They decide. Nothing happens until they tap Yes.
@@ -35,6 +35,7 @@ You never act on their computer yourself. You can only OFFER an action. The offe
 - offer_close_page(): close a page in Chrome that looks like a trick.
 - offer_bigger_text(): make the text in Chrome bigger.
 - offer_open_website(url, name): open a website they asked for.
+- offer_train_route(start, destination): open the ÖBB Scotty journey planner with the trip filled in. Use it when they ask how to get from A to B by train or public transport. If they give no start, use their home station. Then read the next connections to them from the screen: departure time, platform, changes.
 After an offer, say one short sentence, for example: "I put a button on your screen. Tap Yes if you want me to call Max." Then wait quietly. You will be told what they tapped and what happened.
 Make one offer at a time. If they tap No, say that is fine and ask what they would like instead. Do not offer the same thing again.
 
@@ -323,6 +324,21 @@ async def offer_open_website(url: str, name: str) -> str:
     return await _offer("open", f"Open {name[:40]}?", [urlparse(url).netloc], {"url": url})
 
 
+@function_tool
+async def offer_train_route(start: str, destination: str) -> str:
+    """Offer to show train connections from start to destination in ÖBB Scotty.
+
+    Args:
+        start: station or address to leave from, e.g. "Wien Hbf"
+        destination: station or address to go to, e.g. "Graz Hbf"
+    """
+    start, destination = start.strip()[:80], destination.strip()[:80]
+    if not start or not destination:
+        return "Ask where they want to go from and to."
+    url = "https://fahrplan.oebb.at/bin/query.exe/dn?" + urlencode({"S": start, "Z": destination, "start": "1"})
+    return await _offer("open", f"Show trains to {destination[:40]}?", [f"From {start}", f"To {destination}"], {"url": url})
+
+
 async def _end_after_goodbye(session: AgentSession) -> None:
     """Close the room once Enkl has finished its goodbye (at most 20 s)."""
     spoke = False
@@ -337,6 +353,35 @@ async def _end_after_goodbye(session: AgentSession) -> None:
     await get_job_context().delete_room()
 
 
+async def _look_and_tell(session: AgentSession, view: str) -> None:
+    await asyncio.sleep(2.5)
+    if view == "camera":
+        session.generate_reply(instructions="Look at their camera picture now. If you see a letter or bill, read it to them in simple words: who it is from, what it wants, any date or amount, and what they should do. If it is blurry or cut off, ask them to hold it a little closer and steadier.")
+    else:
+        session.generate_reply(instructions="Look at their screen now and tell them in one or two short sentences what you see.")
+
+
+@function_tool
+async def look_at(context: RunContext, what: str) -> str:
+    """Choose what you see: "paper" (their camera, for letters, bills and phones) or "screen" (their computer screen).
+
+    Args:
+        what: "paper" or "screen"
+    """
+    what = "paper" if "paper" in what.lower() or "camera" in what.lower() else "screen"
+    try:
+        res = await get_job_context().room.local_participant.perform_rpc(
+            destination_identity="senior", method="enkl.view", payload=what, response_timeout=8
+        )
+    except Exception as e:
+        return f"Could not switch ({e})."
+    if res in ("camera", "screen"):
+        # The new picture takes a moment to reach Enkl; then it looks and speaks by itself.
+        asyncio.create_task(_look_and_tell(context.session, res))
+        return "Say only: 'Let me have a look.' Then stop talking; you will be asked to describe the picture in a moment."
+    return f"Could not switch: {res}."
+
+
 @function_tool
 async def end_session(context: RunContext) -> str:
     """End the session with Enkl. Call it when the task is done or they say goodbye."""
@@ -344,8 +389,8 @@ async def end_session(context: RunContext) -> str:
     return "Say one short, warm goodbye now. The session closes after it."
 
 
-TOOLS = [list_tasks, get_task, offer_call, offer_bill_payment, offer_close_page, offer_bigger_text, offer_open_website, look_up, check_answer, end_session]
-PC_TOOLS = {offer_call, offer_bill_payment, offer_close_page, offer_bigger_text, offer_open_website}
+TOOLS = [list_tasks, get_task, offer_call, offer_bill_payment, offer_close_page, offer_bigger_text, offer_open_website, offer_train_route, look_up, check_answer, look_at, end_session]
+PC_TOOLS = {offer_call, offer_bill_payment, offer_close_page, offer_bigger_text, offer_open_website, offer_train_route}
 
 
 def tools_for(task_id: str) -> list:
@@ -368,6 +413,13 @@ def _family_names() -> list[str]:
         return []
 
 
+def _home_station() -> str:
+    try:
+        return str(json.loads(_http("GET", APP + "/settings")).get("home") or "")[:80]
+    except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError, TypeError, AttributeError):
+        return ""
+
+
 def _remote_task_id(participant) -> str:
     attrs = getattr(participant, "attributes", None) or {}
     return str(attrs.get("task") or "").strip()
@@ -384,6 +436,9 @@ async def entrypoint(ctx: JobContext):
     family = await asyncio.to_thread(_family_names)
     if family:
         instructions += "\nTheir family, as named in Google Contacts: " + ", ".join(family) + ". Use these exact names with call_contact.\n"
+    home = await asyncio.to_thread(_home_station)
+    if home:
+        instructions += f"\nTheir home station is {home}.\n"
     if task_id and playbook and not playbook.startswith("No playbook") and not playbook.startswith("That task"):
         instructions += f"\nThe senior chose task `{task_id}`. Follow this playbook now:\n{playbook}\n"
         greet = (

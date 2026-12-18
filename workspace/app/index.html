@@ -156,6 +156,8 @@
     #names input:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 4px rgba(226, 166, 58, .4); }
     #save-msg { color: var(--stop); font-weight: 650; margin: 0 8px; }
     #save-msg:empty { display: none; }
+    #names h3 { margin: 6px 4px 0; font-size: 1.05em; }
+    #names .hint { margin: 0 4px; }
 
     /* Call: Enkl's presence */
     #call .stage { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: calc(var(--gap) * 1.6); gap: var(--gap); border-radius: 34px; }
@@ -283,8 +285,7 @@
     </section>
 
     <section id="settings" class="hidden">
-      <h2>Your family</h2>
-      <p class="hint">Write each name exactly as it is in Google Contacts.</p>
+      <h2>Settings</h2>
       <div class="glass" id="names"></div>
       <p id="save-msg" role="alert"></p>
       <button class="primary glass" id="save" type="button">Save</button>
@@ -451,6 +452,15 @@
       const box = document.getElementById("names");
       box.replaceChildren();
       saveMsg.textContent = "";
+      const home = await fetch("/settings").then((r) => r.json()).catch(() => ({}));
+      const heading = (text, hint) => { const h = document.createElement("h3"); h.textContent = text; const p = document.createElement("p"); p.className = "hint"; p.textContent = hint; box.append(h, p); };
+      heading("Home station", "Where your train trips start.");
+      const homeLabel = document.createElement("label");
+      const homeInput = document.createElement("input");
+      Object.assign(homeInput, { type: "text", id: "home-station", maxLength: 80, autocomplete: "off", placeholder: "e.g. Wien Hbf", value: home.home || "" });
+      homeLabel.append(homeInput);
+      box.append(homeLabel);
+      heading("Your family", "Names exactly as in Google Contacts.");
       for (let i = 0; i < 5; i++) {
         const label = document.createElement("label");
         label.textContent = `Person ${i + 1}`;
@@ -469,12 +479,17 @@
     document.getElementById("gear").addEventListener("click", () => { if (!room) showSettings(); });
     document.getElementById("family-back").addEventListener("click", () => show("home"));
     document.getElementById("settings-back").addEventListener("click", () => show("home"));
+    document.getElementById("names").addEventListener("keydown", (e) => { if (e.key === "Enter") document.getElementById("save").click(); });
     document.getElementById("save").addEventListener("click", async () => {
-      const names = [...document.querySelectorAll("#names input")].map((i) => i.value.trim()).filter(Boolean);
+      const names = [...document.querySelectorAll("#names input:not(#home-station)")].map((i) => i.value.trim()).filter(Boolean);
+      const home = document.getElementById("home-station")?.value.trim() || "";
+      const send = (u, b) => fetch(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) });
       try {
-        const r = await fetch("/family", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ names }) });
-        if (!r.ok) throw new Error("save failed");
-        show("home");
+        const [a, b] = await Promise.all([send("/family", { names }), send("/settings", { home })]);
+        if (!a.ok || !b.ok) throw new Error("save failed");
+        saveMsg.style.color = "var(--ink-2)";
+        saveMsg.textContent = "Saved.";
+        setTimeout(() => { saveMsg.style.color = ""; show("home"); }, 700);
       } catch {
         saveMsg.textContent = "Could not save. Please use letters and spaces only.";
       }
@@ -545,6 +560,12 @@
           if (!ACTIONS[o.kind]) return "unknown";
           showOffer({ ...o, from: data.callerIdentity });
           return "shown";
+        });
+        // Enkl picks what it looks at: the camera (a paper) or the screen. Nothing on the computer changes.
+        (room.registerRpcMethod ? room : room.localParticipant).registerRpcMethod("enkl.view", async (data) => {
+          if (data.payload === "paper") { await showPaper(); return "camera"; }
+          if (data.payload === "screen") { await startShare(); return paperBtn.classList.contains("hidden") ? "screen share failed" : "screen"; }
+          return "unknown";
         });
         room.registerTextStreamHandler("lk.transcription", async (reader, participantInfo) => {
           try {
@@ -662,6 +683,8 @@
       segments.clear();
       show("home");
       loadTasks();
+      // Fresh page after every call, so a running Enkl window always has the newest version.
+      setTimeout(() => location.reload(), 300);
     }
 
     justHelp.addEventListener("click", () => pickTask("", "Just help me"));
