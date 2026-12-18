@@ -104,3 +104,14 @@ Each top-level agent can have at most 5 helpers (`cfg.maxHelpers`).
 - Render untrusted text (model output, messages) with `textContent`, never `innerHTML`.
 - Model names change often. Use `grok models` (the UI's model list) and do not hard-code new names.
 - Time is short: ship the smallest thing that demos well and works before 18:00. Do not polish or refactor before that.
+
+## Working as a team (two humans, several agents)
+
+- **One owner per folder.** Agents edit only their own folder (see `workspace/BRIEF.md`). Shared root files (`AGENTS.md`, `.env.example`, `.gitignore`, `pyproject.toml`, `uv.lock`) change only when a human asks for it.
+- **Agents commit, humans push.** An agent may `git add <its own folder>` and commit. It never uses `git add .`, `git push`, `git pull`, rebases or force-pushes.
+- **Humans sync with `git pull --rebase && git push`**, small and every 20 to 30 minutes.
+- **One agent per checkout.** Parallel agents on one laptop each get their own worktree (`grok -w=<name>`).
+- **The Pixel ↔ fixer contract is fixed:** `POST /api/send {"to":"fixer","text":...}` and `GET /api/status` on the harness. Agree out loud before changing it, then update `BRIEF.md`.
+- **Secrets travel outside git** (Signal or AirDrop). Both laptops use the same `MAZED_API_KEY` and LiveKit project.
+- **Submission (blast 12:17):** https://cursoraustria.com/submit, one per team, by 18:00. Needs a **public** GitHub repo, plus a pitch video (2 min max) or a live demo.
+  - Scoring: agent capability 30%, usefulness & impact 25%, use of Grok Build 15%, creativity 15%, demo & pitch 15%.

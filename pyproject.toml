@@ -8,8 +8,6 @@ authors = [
 ]
 requires-python = ">=3.13"
 dependencies = [
-    "livekit-agents~=1.8",
-    "livekit-plugins-mazed",
     "python-dotenv>=1.2.4",
     "xai-sdk>=1.21.0",
 ]
@@ -20,6 +18,3 @@ grok-hack = "grok_hack:main"
 [build-system]
 requires = ["uv_build>=0.12.15,<0.13.0"]
 build-backend = "uv_build"
-
-[tool.uv.sources]
-livekit-plugins-mazed = { url = "https://percept.mazed.ai/downloads/livekit_plugins_mazed-0.1.0-py3-none-any.whl" }
