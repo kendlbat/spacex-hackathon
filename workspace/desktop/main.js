@@ -30,10 +30,14 @@ app.whenReady().then(async () => {
   const right = area.x + area.width;
   const big = { width: 460, height: area.height, x: right - 460, y: area.y };
   const small = { width: 380, height: 240, x: right - 380 - 16, y: area.y + area.height - 240 - 16 };
-  const win = new BrowserWindow({ ...big, title: "Enkl", backgroundColor: "#f4ead8" });
+  // Liquid Glass: no title bar strip; the page's glass top bar carries the traffic lights.
+  const win = new BrowserWindow({ ...big, title: "Enkl", titleBarStyle: "hiddenInset", trafficLightPosition: { x: 30, y: 38 },
+    // Native macOS material (follows Light/Dark and Reduce Transparency by itself); the page stays transparent over it.
+    ...(process.platform === "darwin" ? { vibrancy: "under-window", visualEffectState: "active", backgroundColor: "#00000000" } : { backgroundColor: "#dfe7f3" }) });
   // The page names its mode in the title: "Enkl call" while a call runs.
   win.webContents.on("page-title-updated", (_e, title) => {
     const inCall = title.endsWith(" call");
+    if (process.platform === "darwin") win.setWindowButtonVisibility(!inCall);
     win.setAlwaysOnTop(inCall, "floating");
     win.setBounds(inCall ? small : big, true);
   });
