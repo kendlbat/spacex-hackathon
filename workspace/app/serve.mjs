@@ -543,6 +543,13 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  // The Enkl window was closed: tell Enkl.app to quit (it stops this server).
+  if (req.method === "POST" && url.pathname === "/quit") {
+    if (QUEUE) fs.writeFileSync(path.join(QUEUE, "quit"), "", { mode: 0o600 });
+    json(res, 200, { ok: true });
+    return;
+  }
+
   if (req.method === "POST" && url.pathname === "/family") {
     try {
       const body = JSON.parse((await readBody(req)) || "{}");
@@ -613,5 +620,5 @@ server.listen(PORT, "127.0.0.1", () => {
   console.log(`Enkl app at http://localhost:${PORT}`);
   // Started by Enkl.app: open the Enkl window, which shares the screen by itself.
   const win = path.resolve(ROOT, "../desktop/Enkl Call.app");
-  if (QUEUE && fs.existsSync(win)) execFile("open", ["-n", win], (err) => err && console.error("enkl window:", err.message));
+  if (QUEUE && fs.existsSync(win)) execFile("open", [win], (err) => err && console.error("enkl window:", err.message));
 });

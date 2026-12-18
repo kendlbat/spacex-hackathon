@@ -48,4 +48,9 @@ app.whenReady().then(async () => {
   });
 });
 
-app.on("window-all-closed", () => app.quit());
+// Closing the Enkl window ends all of Enkl, including the background part.
+app.on("window-all-closed", () => {
+  fetch(`${ENKL}/quit`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })
+    .catch(() => {})
+    .finally(() => app.quit());
+});

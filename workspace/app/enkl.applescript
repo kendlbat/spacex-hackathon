@@ -13,7 +13,17 @@ on run
 	set pid to do shell script "cd '__DIR__'; ENKL_QUEUE=" & quoted form of q & " '__NODE__' serve.mjs < /dev/null > /tmp/enkl-app.log 2>&1 & echo $!"
 end run
 
+-- Opening Enkl.app again while it runs: bring the Enkl window back.
+on reopen
+	do shell script "open " & quoted form of "__DIR__/../desktop/Enkl Call.app"
+end reopen
+
 on idle
+	-- The Enkl window was closed: end Enkl completely.
+	if (do shell script "f=" & quoted form of (q & "/quit") & "; if [ -f \"$f\" ]; then rm -f \"$f\"; echo yes; fi") is "yes" then
+		tell me to quit
+		return 1
+	end if
 	set f to q & "/cmd.applescript"
 	set src to ""
 	try
