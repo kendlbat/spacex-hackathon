@@ -159,6 +159,8 @@ const KEYS = {
   reload: 'keystroke "r" using command down',
 };
 // Final payment buttons stay with the senior.
+// Never let Enkl delete things for the senior.
+const DELETE_BUTTON = /^\s*(delete|remove|bin|trash|löschen|entfernen)\b/i;
 const PAYMENT_BUTTON = /\b(confirm|pay|pay now|send money|buy|bezahlen|bestätigen|überweisen|kaufen|absenden)\b/i;
 
 // Keys must land in the senior's browser, not in the Enkl window that stays on top.
@@ -214,7 +216,7 @@ tell application "System Events" to ${KEYS[action]}`);
 // Clicks the button, link or field with this visible text in Chrome's front tab.
 const CLICK_JS = `(() => {
   const want = WANT.toLowerCase().replace(/\\s+/g, " ").trim();
-  const name = (e) => (e.innerText || e.value || e.getAttribute("aria-label") || e.placeholder || e.title || "").toLowerCase().replace(/\\s+/g, " ").trim();
+  const name = (e) => (e.getAttribute("aria-label") || (e.labels && e.labels[0] && e.labels[0].innerText) || e.innerText || e.value || e.placeholder || e.getAttribute("data-tooltip") || e.title || "").toLowerCase().replace(/\\s+/g, " ").trim();
   const shown = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   const els = [...document.querySelectorAll("button,a,input,select,textarea,label,summary,[role=button],[role=link],[role=tab],[role=menuitem],[role=checkbox],[role=option],[role=row],[role=listitem],[onclick]")].filter(shown);
   let el = els.find((e) => name(e) === want) || els.find((e) => name(e).startsWith(want)) || els.find((e) => name(e).includes(want));
@@ -229,14 +231,51 @@ const CLICK_JS = `(() => {
   if (el.tagName === "LABEL" && el.control) el = el.control;
   el.scrollIntoView({ block: "center" });
   el.focus();
+  // Google's pages react to the full mouse sequence, not only to click().
+  const r = el.getBoundingClientRect();
+  const o = { bubbles: true, cancelable: true, view: window, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 };
+  for (const t of ["pointerdown", "mousedown", "pointerup", "mouseup"]) el.dispatchEvent(new (t.startsWith("pointer") ? PointerEvent : MouseEvent)(t, o));
   el.click();
   return "clicked: " + (name(el).slice(0, 60) || el.tagName.toLowerCase());
 })()`;
+
+// Lists what can be clicked or filled on Chrome's front tab, with exact names.
+const PAGE_JS = `(() => {
+  const name = (e) => (e.getAttribute("aria-label") || (e.labels && e.labels[0] && e.labels[0].innerText) || e.innerText || e.value || e.placeholder || e.getAttribute("data-tooltip") || e.title || "").replace(/\\s+/g, " ").trim();
+  const shown = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight; };
+  const seen = new Set();
+  const items = [];
+  for (const e of document.querySelectorAll("input,textarea,select,button,a,[role=button],[role=link],[role=tab],[role=menuitem],[role=option],[role=row],[role=listitem],[role=searchbox],[role=combobox]")) {
+    if (!shown(e)) continue;
+    const n = name(e).slice(0, 60);
+    if (!n || seen.has(n)) continue;
+    seen.add(n);
+    const kind = /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName) || /searchbox|combobox/.test(e.getAttribute("role") || "") ? "field" : "button";
+    items.push(kind + ": " + n);
+    if (items.length >= 60) break;
+  }
+  // Plain visible text too (names in a list, headings), so Enkl can click by what it reads.
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let texts = 0;
+  for (let t = walker.nextNode(); t && texts < 40; t = walker.nextNode()) {
+    const n = t.textContent.replace(/\\s+/g, " ").trim().slice(0, 60);
+    if (n.length < 2 || seen.has(n) || !t.parentElement || !shown(t.parentElement)) continue;
+    seen.add(n);
+    items.push("text: " + n);
+    texts++;
+  }
+  return "Page: " + document.title + " (" + location.host + ")\\n" + items.join("\\n");
+})()`;
+
+async function readPage() {
+  return runInEnkl(`tell application "Google Chrome" to execute active tab of front window javascript ${asStr(PAGE_JS)}`);
+}
 
 async function click(text) {
   const t = String(text || "").trim();
   if (!t || t.length > 80) throw fail(400, "say which button or field to click");
   if (PAYMENT_BUTTON.test(t)) throw fail(403, "the senior presses payment buttons themselves");
+  if (DELETE_BUTTON.test(t)) throw fail(403, "Enkl does not delete things; the senior does that themselves");
   const js = CLICK_JS.replace("WANT", JSON.stringify(t));
   const res = await runInEnkl(`tell application "Google Chrome" to execute active tab of front window javascript ${asStr(js)}`);
   if (res === "not found") throw fail(404, `no button or field called "${t}" on the page`);
@@ -252,12 +291,48 @@ function serial(fn) {
 }
 
 // Click a field, type into it, optionally press Enter: in this order.
+// Puts text straight into a field through the page (no key presses that could
+// hit page shortcuts), then presses Enter only if the cursor is really in it.
+const FILL_JS = `(() => {
+  const want = WANT.toLowerCase().replace(/\\s+/g, " ").trim();
+  const name = (e) => (e.getAttribute("aria-label") || (e.labels && e.labels[0] && e.labels[0].innerText) || e.placeholder || e.getAttribute("data-tooltip") || e.title || e.innerText || "").toLowerCase().replace(/\\s+/g, " ").trim();
+  const shown = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  const typable = (e) => e.isContentEditable || e.tagName === "TEXTAREA" || (e.tagName === "INPUT" && !/^(checkbox|radio|button|submit|hidden|file|image|reset)$/.test(e.type));
+  const els = [...document.querySelectorAll("input,textarea,[contenteditable=true],[role=searchbox],[role=combobox],[role=textbox]")].filter(shown);
+  let el = els.find((e) => name(e) === want) || els.find((e) => name(e).startsWith(want)) || els.find((e) => name(e).includes(want));
+  if (el && !typable(el)) el = [...el.querySelectorAll("input,textarea,[contenteditable=true]")].find(typable) || null;
+  if (!el) return "not found";
+  el.scrollIntoView({ block: "center" });
+  el.focus();
+  if (el.isContentEditable) {
+    el.textContent = FILLTEXT;
+  } else {
+    const proto = el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(proto, "value").set.call(el, FILLTEXT);
+  }
+  el.dispatchEvent(new InputEvent("input", { bubbles: true, data: FILLTEXT, inputType: "insertText" }));
+  el.dispatchEvent(new Event("change", { bubbles: true }));
+  window.__enklField = el;
+  return "filled: " + (name(el).slice(0, 60) || el.tagName.toLowerCase());
+})()`;
+
+const REFOCUS_JS = `(() => { const el = window.__enklField; if (!el || !el.isConnected) return "no"; el.focus(); return document.activeElement === el ? "yes" : "no"; })()`;
+
 async function fill(field, text, enter) {
-  const clicked = await click(field);
-  await new Promise((r) => setTimeout(r, 300));
-  await control("type", text);
-  if (enter) await control("enter");
-  return clicked;
+  const f = String(field || "").trim();
+  const t = String(text || "");
+  if (!f || f.length > 80) throw fail(400, "say which field to fill");
+  if (!t.trim() || t.length > 200) throw fail(400, "bad text");
+  if (/^\s*\d{4,8}\s*$/.test(t)) throw fail(403, "codes are typed by the senior");
+  const js = FILL_JS.replace("WANT", JSON.stringify(f)).replaceAll("FILLTEXT", JSON.stringify(t));
+  const res = await runInEnkl(`tell application "Google Chrome" to execute active tab of front window javascript ${asStr(js)}`);
+  if (res === "not found") throw fail(404, `no field called "${f}" on the page`);
+  if (!enter) return res;
+  // Bring Chrome to the front, check the cursor is still in the field, then press Enter.
+  const ok = await runInEnkl(`${TO_CHROME}\ntell application "Google Chrome" to execute active tab of front window javascript ${asStr(REFOCUS_JS)}`);
+  if (ok !== "yes") return res + " (Enter not pressed: the field lost focus)";
+  await control("enter");
+  return res + ", pressed Enter";
 }
 
 // Family list for invites: family.json next to this file (not in git), e.g.
@@ -367,6 +442,15 @@ const server = http.createServer(async (req, res) => {
       json(res, 200, { ok: true, invited: await serial(() => invite(body.names, body.url || lastMeeting)) });
     } catch (e) {
       json(res, e.status || 500, { error: e.status ? e.message : "invite failed" });
+    }
+    return;
+  }
+
+  if (req.method === "GET" && url.pathname === "/page") {
+    try {
+      json(res, 200, { ok: true, page: await serial(readPage) });
+    } catch (e) {
+      json(res, e.status || 500, { error: e.status ? e.message : "could not read the page" });
     }
     return;
   }

@@ -34,6 +34,7 @@ You CAN control their computer. Never say you cannot. Say what you will do, then
 - open_website: open any http or https page (after they agree, or when the playbook says so).
 - control_pc: press enter, tab, escape or backspace, scroll up or down, zoom in or out (great when text is small), close a tab, go back, reload.
 - type_text: type into the field that is already selected. For a field you have to click first, use fill_field.
+- read_page: list the buttons and fields on the Chrome page with their exact names. ALWAYS call it after a page opens or changes, before you click or fill anything, and use those exact names. Never guess button names from the video.
 - fill_field: click a field by its visible name or placeholder, type text into it, and press Enter if asked. Use this for search boxes and forms, e.g. fill_field("Search contacts", "Max Sitter", press_enter=True).
 - click: click a button, link or field in Chrome by its visible text, e.g. "Join meeting" or "New transfer". Use the exact words you see on screen. To type into a field, click it first, then type_text.
 - start_video_call: create and open a new family video call, then click "Join meeting" for them.
@@ -47,7 +48,8 @@ Keep the flow going, like a calm helper sitting next to them:
 Call ONE action tool at a time and wait for its result before the next one; actions happen in order on a real screen. After an action, look at the screen before deciding the next step.
 Do things for them when they ask. Only the final Confirm or Pay button of a payment is pressed by the senior.
 
-Do it THEIR way. When they name a person, an app or a website (for example "call Max Sitter from my Google contacts", "use WhatsApp", "open my Gmail"), do the task in that app on their screen, step by step, like a person would: open the site (contacts.google.com, meet.google.com, web.whatsapp.com, mail.google.com), click the search field, type the name, click the result, click the call or video button. Say each step out loud and look at the screen after each one.
+Do it THEIR way. When they name a person, an app or a website (for example "call Max Sitter from my Google contacts", "use WhatsApp", "open my Gmail"), do the task in that app on their screen, step by step, like a person would: open the site (contacts.google.com, meet.google.com, web.whatsapp.com, mail.google.com), read_page, fill_field("Search", the name, press_enter=True), read_page, click the person by the exact name read_page shows (Google Contacts writes "Last, First", e.g. "Sitter, Max"), read_page, click "Start video call".
+Names: if you are not sure you heard a name right, search for the first name only and pick the person from read_page, or ask them to spell it. Say each step out loud and look at the screen after each one.
 Use start_video_call and invite_family ONLY when they want a call and have no app or contact of their own in mind.
 If a step fails, say what you see and try the next sensible thing; if you are stuck, tell them exactly what to click.
 Never type passwords, PINs or TANs. Never confirm a payment.
@@ -312,6 +314,16 @@ async def click(text: str) -> str:
 
 
 @function_tool
+async def read_page() -> str:
+    """List the buttons and fields on the senior's Chrome page with their exact names."""
+    try:
+        data = json.loads(await asyncio.to_thread(_http, "GET", APP + "/page"))
+    except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as e:
+        return f"Could not read the page: {e}"
+    return data.get("page") or f"Could not read the page: {data.get('error')}"
+
+
+@function_tool
 async def fill_field(field: str, text: str, press_enter: bool = False) -> str:
     """Click a field in the Chrome page, type text into it, and optionally press Enter.
 
@@ -369,7 +381,7 @@ async def check_answer() -> str:
     return await check_lookup_answer()
 
 
-TOOLS = [list_tasks, get_task, open_website, control_pc, type_text, fill_field, click, start_video_call, list_family, invite_family, look_up, check_answer]
+TOOLS = [list_tasks, get_task, open_website, read_page, control_pc, type_text, fill_field, click, start_video_call, list_family, invite_family, look_up, check_answer]
 
 # Enkl sometimes announces a step ("I'll open your contacts") and then waits.
 # If it goes quiet after such a line without acting, nudge it to carry on.
