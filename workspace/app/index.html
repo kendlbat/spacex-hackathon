@@ -226,6 +226,23 @@
       .glass { outline-color: rgba(255, 255, 255, .5); }
       .mac body { background: #0c1729; }
     }
+
+    /* Offer card: Enkl suggests, the senior decides. Nothing happens without "Yes, please". */
+    .offer { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 1vh; padding: 1.6vh 16px; border-radius: 22px; }
+    .offer.hidden, #call.offering .captions, #call.offering video { display: none; }
+    .offer h3 { margin: 0; font-size: clamp(20px, 3.4vh, 38px); }
+    .offer ul { margin: 0; padding: 0; list-style: none; flex: 1; min-height: 0; overflow: hidden; font-size: clamp(16px, 2.6vh, 28px); }
+    .offer-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .offer-buttons button { font: inherit; font-weight: 700; font-size: clamp(18px, 3vh, 32px); padding: 1.4vh 8px; border-radius: 16px; border: 2px solid transparent; cursor: pointer; }
+    .offer-buttons .yes { background: #2f7a45; color: #fff; }
+    .offer-buttons .no { background: rgba(255, 255, 255, .7); color: #152944; border-color: rgba(21, 41, 68, .35); }
+    @media (max-height: 340px) {
+      .offer { padding: 8px 12px; gap: 4px; }
+      .offer h3 { font-size: 20px; }
+      .offer ul { font-size: 15px; line-height: 1.3; }
+      .offer-buttons button { font-size: 18px; padding: 8px; }
+      #call.offering .stop, #call.offering .now { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -281,6 +298,14 @@
           <div id="status" role="status" aria-live="polite">Connecting…</div>
         </div>
         <div class="captions" id="captions" aria-live="polite"></div>
+        <div class="offer glass hidden" id="offer" role="dialog" aria-labelledby="offer-title">
+          <h3 id="offer-title"></h3>
+          <ul id="offer-lines"></ul>
+          <div class="offer-buttons">
+            <button class="yes" id="offer-yes" type="button">Yes, please</button>
+            <button class="no" id="offer-no" type="button">No, thanks</button>
+          </div>
+        </div>
         <video id="cam" autoplay playsinline muted></video>
         <p class="note" id="share-note"></p>
       </div>
@@ -493,6 +518,13 @@
           return r.json();
         });
         room = new Room();
+        // Enkl offers, the senior decides: the action runs only on "Yes, please".
+        (room.registerRpcMethod ? room : room.localParticipant).registerRpcMethod("enkl.offer", async (data) => {
+          const o = JSON.parse(data.payload || "{}");
+          if (!ACTIONS[o.kind]) return "unknown";
+          showOffer({ ...o, from: data.callerIdentity });
+          return "shown";
+        });
         room.registerTextStreamHandler("lk.transcription", async (reader, participantInfo) => {
           try {
             const localId = room?.localParticipant?.identity;
@@ -536,7 +568,69 @@
       }
     }
 
+    async function post(path, body) {
+      const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "it did not work");
+      return j.result || "Done.";
+    }
+
+    // The only things Enkl can do on the computer, each after a "Yes, please".
+    const ACTIONS = {
+      call: (p) => post("/flow/call", { name: p.name }),
+      bill: (p) => post("/flow/transfer", p),
+      close: () => post("/flow/close-tab", {}),
+      zoom: () => post("/control", { action: "zoom_in" }).then(() => "The text is bigger now."),
+      open: (p) => post("/open", { url: p.url }).then(() => "The page is open."),
+    };
+    let offer = null;
+    const offerEl = document.getElementById("offer");
+
+    function showOffer(o) {
+      offer = o;
+      document.getElementById("offer-title").textContent = String(o.title || "");
+      const ul = document.getElementById("offer-lines");
+      ul.replaceChildren();
+      for (const line of (o.lines || []).slice(0, 6)) {
+        const li = document.createElement("li");
+        li.textContent = String(line);
+        ul.append(li);
+      }
+      offerEl.classList.remove("hidden");
+      call.classList.add("offering");
+    }
+
+    function hideOffer() {
+      offerEl.classList.add("hidden");
+      call.classList.remove("offering");
+    }
+
+    async function answer(choice) {
+      const o = offer;
+      if (!o) return;
+      offer = null;
+      hideOffer();
+      const reply = { choice, ok: false, result: "" };
+      if (choice === "yes") {
+        setStatus("⏳ One moment…", "wait");
+        try {
+          reply.result = await ACTIONS[o.kind](o.params || {});
+          reply.ok = true;
+        } catch (e) {
+          reply.result = e.message;
+        }
+      }
+      try {
+        await room?.localParticipant.performRpc({ destinationIdentity: o.from, method: "enkl.tapped", payload: JSON.stringify(reply) });
+      } catch {}
+    }
+
+    document.getElementById("offer-yes").addEventListener("click", () => answer("yes"));
+    document.getElementById("offer-no").addEventListener("click", () => answer("no"));
+
     async function stopCall() {
+      offer = null;
+      hideOffer();
       const current = room;
       room = null;
       try { await current?.localParticipant.setScreenShareEnabled(false); } catch {}

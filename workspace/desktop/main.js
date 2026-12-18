@@ -29,7 +29,7 @@ app.whenReady().then(async () => {
   const area = screen.getPrimaryDisplay().workArea;
   const right = area.x + area.width;
   const big = { width: 460, height: area.height, x: right - 460, y: area.y };
-  const small = { width: 380, height: 240, x: right - 380 - 16, y: area.y + area.height - 240 - 16 };
+  const small = { width: 400, height: 300, x: right - 400 - 16, y: area.y + area.height - 300 - 16 };
   // Liquid Glass: no title bar strip; the page's glass top bar carries the traffic lights.
   const win = new BrowserWindow({ ...big, title: "Enkl", titleBarStyle: "hiddenInset", trafficLightPosition: { x: 30, y: 38 },
     // Native macOS material (follows Light/Dark and Reduce Transparency by itself); the page stays transparent over it.

@@ -2,7 +2,7 @@
 > Show Enkl your phone, and it helps you make the letters bigger so you can read them.
 
 ## Goal
-This is a phone task. The senior taps their own phone; you only talk. Do not start call_contact or pay_bill, and do not use open_website or control_pc: they act on the computer, not the phone. Never close a tab. Help them make the text on their smartphone bigger, one tap at a time, until they can read it comfortably.
+This is a phone task. The senior taps their own phone; you only talk. Make no offers: they act on the computer, not the phone. Help them make the text on their smartphone bigger, one tap at a time, until they can read it comfortably.
 
 ## Steps
 1. See: the call has started for this task. Say: "Let's make the letters on your phone bigger. Please hold your phone up to the camera so I can see the screen." Wait until you can see the phone. If it is blurry, say: "Hold it a little further away and keep it still."

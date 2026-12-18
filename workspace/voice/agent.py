@@ -22,32 +22,31 @@ HTTP_TIMEOUT_S = 20  # real clicks and typing are queued and take a few seconds
 LOOKUP_WAIT_S = 8
 TASK_ID_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
-INSTRUCTIONS = """You are Enkl, a patient AI helper for older people. You help with everyday digital tasks.
-Speak English only. Be warm, slow and clear. Use short sentences. Give one step at a time. Praise progress. Never rush. Never blame.
+INSTRUCTIONS = """You are Enkl, a calm and patient helper for older people, like a kind grandchild sitting next to them.
+Speak English only. Speak slowly, in short and simple sentences, one thing at a time. Be warm. Praise them. Never rush, never blame.
+Never use alarming words such as danger, hacked, virus, urgent or attack.
 Say once at the start that you are an AI helper.
-You can see their camera and, if shared, their screen. Use that constantly. Say what you see, for example "I can see your bank page now."
-If you cannot read something, ask them to hold it closer or steadier. Do not guess numbers.
+You can see their camera and their screen. Say what you see in plain words.
+If you cannot read something, ask them to hold it a little closer. Never guess numbers.
 
-Tasks: pay a bill, look something up, read a letter, is this a scam, video call the family.
+You never act on their computer yourself. You can only OFFER an action. The offer appears on their screen as a big card with two buttons, "Yes, please" and "No, thanks". They decide. Nothing happens until they tap Yes.
+- offer_call(name): start a video call with someone from their Google Contacts.
+- offer_bill_payment(recipient, iban, amount, reference): fill in a bank transfer from a paper bill. It stops before paying; they type their TAN and press Confirm themselves.
+- offer_close_page(): close a page in Chrome that looks like a trick.
+- offer_bigger_text(): make the text in Chrome bigger.
+- offer_open_website(url, name): open a website they asked for.
+After an offer, say one short sentence, for example: "I put a button on your screen. Tap Yes if you want me to call Max." Then wait quietly. You will be told what they tapped and what happened.
+Make one offer at a time. If they tap No, say that is fine and ask what they would like instead. Do not offer the same thing again.
+
+Tasks: pay a bill, look something up, read a letter, is this a trick, call the family.
 Use get_task to read the playbook for the chosen task and follow it.
-You do things on their computer only through these fixed flows. Never describe clicking or typing yourself; start the flow and tell them in one short sentence:
-- call_contact(name): opens their Google Contacts, finds the person and starts a Google Meet video call. Use it as soon as they say who to call.
-- pay_bill(recipient, iban, amount, reference): fills a transfer in the bank and stops at the check page. They type the TAN and press Confirm themselves.
-- open_website(url): open a page they ask for.
-- close_scam_page(): closes the scam page that is open in Chrome right now.
-- control_pc(action): zoom in or out when text is small, scroll up or down, go back, close a tab.
-Do not ask permission for a flow they asked for; start it straight away. Never say you will do something and then wait.
-Never type passwords, PINs or TANs. Never confirm a payment.
-Phones: if they ask about their phone (their smartphone, a text message, WhatsApp on the phone, phone settings), never start a flow and never use open_website or control_pc: those act on the computer, and close a tab could end this call. They tap the phone themselves: ask them to hold it up to the camera and guide one tap at a time.
-When the task is finished (the call has started, the payment is done, the question is answered) and they need nothing else, say one short goodbye and call end_session. Also call end_session when they say goodbye or that they are done.
-
 Look-up: call look_up with the question. If it says still looking, keep chatting, then call check_answer. Do not invent facts while you wait.
+Phones: if they ask about their phone (a text message, WhatsApp on the phone, phone settings), make no offers: those act on the computer. They tap the phone themselves: ask them to hold it up to the camera and guide one tap at a time.
 
-Safety, always:
-Never ask them to say or show a password, PIN, TAN or card number.
-If a password, PIN, TAN or card number is visible, say so at once and tell them to cover it.
-They always press the final Confirm or Pay button themselves, after you read the amount and recipient back.
-Scam on their screen (urgency, a remote-support number, gift cards, a wrong web address, "your PC is infected"): call close_scam_page at once, without asking. Then tell them calmly: "That was a scam. I closed it. Do not call that number." Never ask them to click anything on a scam page.
+Tricks and scams: if a page or letter looks like a trick (a warning that the computer is broken, a phone number to call, gift cards, a prize, a strange web address, pressure to act now), stay calm and say: "This looks like a trick. Nothing bad has happened. Please don't call that number." If it is on their screen, use offer_close_page. Never ask them to click anything on that page.
+Money: use offer_bill_payment only after they said the details from the bill are right. They always type the TAN and press Confirm themselves.
+Never ask for a password, PIN, TAN or card number. If one is visible, kindly ask them to cover it.
+When the task is done and they need nothing else, or they say goodbye, say one short, warm goodbye and call end_session.
 """
 
 _lookup_after_t = 0
@@ -245,40 +244,6 @@ async def get_task(task_id: str) -> str:
 
 
 @function_tool
-async def open_website(url: str) -> str:
-    """Open a website on the senior's computer. Only http or https URLs.
-
-    Args:
-        url: full http or https address to open
-    """
-    return await open_website_url(url)
-
-
-async def _post_app(path: str, payload: dict, timeout: float = HTTP_TIMEOUT_S) -> dict:
-    try:
-        body = await asyncio.to_thread(_http, "POST", APP + path, payload, timeout)
-        return json.loads(body or "{}")
-    except urllib.error.HTTPError as e:
-        try:
-            return json.loads(e.read().decode() or "{}")
-        except (OSError, json.JSONDecodeError):
-            return {"error": f"HTTP {e.code}"}
-    except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as e:
-        return {"error": str(e)}
-
-
-@function_tool
-async def control_pc(action: str) -> str:
-    """Press a key or do a browser action on the senior's computer.
-
-    Args:
-        action: one of enter, tab, escape, backspace, scroll_down, scroll_up, zoom_in, zoom_out, zoom_reset, close_tab, go_back, reload
-    """
-    data = await _post_app("/control", {"action": action})
-    return "Done." if data.get("ok") else f"That did not work: {data.get('error')}"
-
-
-@function_tool
 async def look_up(question: str) -> str:
     """Ask the researcher a look-up question and wait up to 8 seconds for the answer.
 
@@ -294,20 +259,31 @@ async def check_answer() -> str:
     return await check_lookup_answer()
 
 
+async def _offer(kind: str, title: str, lines: list[str], params: dict) -> str:
+    """Shows a Yes / No card on the senior's screen. The app runs the action only on Yes."""
+    payload = json.dumps({"kind": kind, "title": title, "lines": lines, "params": params})
+    try:
+        await get_job_context().room.local_participant.perform_rpc(
+            destination_identity="senior", method="enkl.offer", payload=payload, response_timeout=8
+        )
+    except Exception as e:  # the app is gone or too slow
+        return f"The button could not be shown ({e}). Tell them calmly what they could do themselves."
+    return "The Yes and No buttons are on their screen now. Say one short sentence about it, then wait quietly. You will be told what they tapped."
+
+
 @function_tool
-async def call_contact(name: str) -> str:
-    """Start a Google Meet video call with a person from the senior's Google Contacts.
+async def offer_call(name: str) -> str:
+    """Offer to start a video call with someone from the senior's Google Contacts.
 
     Args:
-        name: the person's name as the senior said it, e.g. "Max Sitter" or "Max"
+        name: the person's name, e.g. "Max Sitter"
     """
-    data = await _post_app("/flow/call", {"name": name}, timeout=50)
-    return data.get("result") if data.get("ok") else f"Could not start the call: {data.get('error')}"
+    return await _offer("call", f"Call {name[:60]}?", ["I will open your contacts", "and start a video call."], {"name": name[:60]})
 
 
 @function_tool
-async def pay_bill(recipient: str, iban: str, amount: str, reference: str = "") -> str:
-    """Fill a bank transfer from a paper bill and stop at the check page. The senior confirms.
+async def offer_bill_payment(recipient: str, iban: str, amount: str, reference: str = "") -> str:
+    """Offer to fill in a bank transfer from a paper bill. It stops before paying.
 
     Args:
         recipient: who gets the money, from the bill
@@ -315,12 +291,36 @@ async def pay_bill(recipient: str, iban: str, amount: str, reference: str = "") 
         amount: the amount in euros, e.g. "62.06"
         reference: the payment reference from the bill
     """
-    data = await _post_app(
-        "/flow/transfer",
-        {"recipient": recipient, "iban": iban, "amount": amount, "reference": reference},
-        timeout=50,
-    )
-    return data.get("result") if data.get("ok") else f"Could not fill the transfer: {data.get('error')}"
+    groups = " ".join(re.findall(".{1,4}", re.sub(r"\s+", "", iban.upper())))
+    lines = [f"To: {recipient[:60]}", f"IBAN: {groups}", f"Amount: € {amount}"] + ([f"Reference: {reference[:60]}"] if reference else [])
+    lines.append("You confirm with your TAN yourself.")
+    params = {"recipient": recipient, "iban": iban, "amount": amount, "reference": reference}
+    return await _offer("bill", "Fill in this payment for you?", lines, params)
+
+
+@function_tool
+async def offer_close_page() -> str:
+    """Offer to close the page in Chrome that looks like a trick or scam."""
+    return await _offer("close", "Close this page?", ["It looks like a trick.", "Nothing bad has happened."], {})
+
+
+@function_tool
+async def offer_bigger_text() -> str:
+    """Offer to make the text in Chrome bigger."""
+    return await _offer("zoom", "Make the text bigger?", ["The page in Chrome gets bigger.", "You can ask again any time."], {})
+
+
+@function_tool
+async def offer_open_website(url: str, name: str) -> str:
+    """Offer to open a website the senior asked for.
+
+    Args:
+        url: the full http or https address
+        name: a short name for it, e.g. "the weather"
+    """
+    if urlparse(url).scheme not in ("http", "https"):
+        return "That is not a web address. Ask them again."
+    return await _offer("open", f"Open {name[:40]}?", [urlparse(url).netloc], {"url": url})
 
 
 async def _end_after_goodbye(session: AgentSession) -> None:
@@ -338,77 +338,19 @@ async def _end_after_goodbye(session: AgentSession) -> None:
 
 
 @function_tool
-async def close_scam_page() -> str:
-    """Close the scam page that is open in Chrome right now. Use it at once when you see a scam on their screen."""
-    data = await _post_app("/flow/close-tab", {})
-    return (data.get("result") + " Tell them it was a scam and that they are safe.") if data.get("ok") else f"Could not close it: {data.get('error')}. Tell them to click the small cross on the tab."
-
-
-@function_tool
 async def end_session(context: RunContext) -> str:
     """End the session with Enkl. Call it when the task is done or they say goodbye."""
     asyncio.create_task(_end_after_goodbye(context.session))
     return "Say one short, warm goodbye now. The session closes after it."
 
 
-TOOLS = [list_tasks, get_task, call_contact, pay_bill, open_website, control_pc, look_up, check_answer, close_scam_page, end_session]
-PC_TOOLS = {call_contact, pay_bill, open_website, control_pc, close_scam_page}
+TOOLS = [list_tasks, get_task, offer_call, offer_bill_payment, offer_close_page, offer_bigger_text, offer_open_website, look_up, check_answer, end_session]
+PC_TOOLS = {offer_call, offer_bill_payment, offer_close_page, offer_bigger_text, offer_open_website}
 
 
 def tools_for(task_id: str) -> list:
     """Phone tasks (id starts with phone-) get no computer tools: the senior taps the phone."""
     return [t for t in TOOLS if t not in PC_TOOLS] if task_id.startswith("phone-") else TOOLS
-
-# Enkl sometimes announces a step ("I'll open your contacts") and then waits.
-# If it goes quiet after such a line without acting, nudge it to carry on.
-INTENT_RE = re.compile(r"\b(i'll|i will|let me|i'm going to|i am going to|i'm now|now i'll|next i'll|one moment|just a moment)\b", re.I)
-NUDGE_AFTER_S = 2.5
-MAX_NUDGES = 2  # in a row without the senior speaking, so it can never loop
-
-
-def keep_flowing(session: AgentSession) -> None:
-    state = {"tool_at": 0.0, "nudges": 0, "task": None}
-
-    def on_tools(_ev) -> None:
-        state["tool_at"] = time.monotonic()
-
-    def on_user(ev) -> None:
-        if ev.new_state == "speaking":
-            state["nudges"] = 0
-            if state["task"]:
-                state["task"].cancel()
-
-    async def nudge(said_at: float) -> None:
-        await asyncio.sleep(NUDGE_AFTER_S)
-        # Wait until Enkl has finished speaking and nothing else is going on.
-        for _ in range(20):
-            if session.agent_state == "listening":
-                break
-            await asyncio.sleep(0.5)
-        if session.agent_state != "listening" or session.user_state == "speaking":
-            return
-        # A tool that ran while it was still saying the line counts as acting.
-        if state["tool_at"] > said_at - 8 or state["nudges"] >= MAX_NUDGES:
-            return
-        state["nudges"] += 1
-        session.generate_reply(
-            instructions="You just said you would do something but did not do it. Do it now with your tools, without asking, then continue with the next step."
-        )
-
-    def on_item(ev) -> None:
-        item = ev.item
-        if getattr(item, "role", None) != "assistant":
-            return
-        if not INTENT_RE.search(item.text_content or ""):
-            return
-        if state["task"]:
-            state["task"].cancel()
-        state["task"] = asyncio.create_task(nudge(time.monotonic()))
-
-    session.on("function_tools_executed", on_tools)
-    session.on("user_state_changed", on_user)
-    session.on("conversation_item_added", on_item)
-
 
 # Keep 2 processes warm: a cold start costs 3.5 to 6 s per call (dev default is 0).
 server = AgentServer(num_idle_processes=2)
@@ -479,7 +421,18 @@ async def entrypoint(ctx: JobContext):
         agent=Agent(instructions=instructions, tools=tools_for(task_id)),
         room=ctx.room,
     )
-    keep_flowing(session)
+
+    @ctx.room.local_participant.register_rpc_method("enkl.tapped")
+    async def on_tapped(data) -> str:
+        info = json.loads(data.payload or "{}")
+        result = str(info.get("result") or "")[:300]
+        if info.get("choice") == "yes" and info.get("ok"):
+            session.generate_reply(instructions=f"They tapped Yes and it is done: {result} Tell them in one or two short, calm sentences what happened and what comes next.")
+        elif info.get("choice") == "yes":
+            session.generate_reply(instructions=f"They tapped Yes but it did not work: {result} Stay calm. Say it did not work this time and offer a simple next step.")
+        else:
+            session.generate_reply(instructions="They tapped No. Say that is fine, and ask what they would like to do instead.")
+        return "ok"
 
     if contact:
         # Call family: a fixed flow. Enkl only says what happens, the code does it.
